@@ -71,7 +71,7 @@ jobs:
         run: echo "REVIEW_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
       - name: Run Claude Code
-        uses: anthropics/claude-code-action@e5812cd75691ca7bbfc57c0ecf4441db3a1ab7dd  # v1 (v1.0.277)
+        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8  # v1 (v1.0.277)
         with:
           # The model is named, not inherited. `Agent` is denied so the review
           # is one pass: a subagent still running when the main turn ends never
@@ -143,7 +143,7 @@ jobs:
           cache: maven
 
       - name: Run Claude Code
-        uses: anthropics/claude-code-action@e5812cd75691ca7bbfc57c0ecf4441db3a1ab7dd  # v1 (v1.0.277)
+        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8  # v1 (v1.0.277)
         with:
           # No prompt: the action answers the mention. Besides the read-only
           # gh and git commands it may run the Maven build, so a fix is checked
