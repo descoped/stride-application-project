@@ -36,12 +36,12 @@ Stride is not Spring or Micronaut, and not a Jakarta EE platform or compliance e
 
 The baseline is Java 25: `maven.compiler.release` is 25 and nothing else specifies a Java version. Use what Java 25
 has finalized; preview features are not allowed in published code. If the default JDK differs, set `JAVA_HOME` for
-every Maven and Java command:
+every Maven and Java command. Build with the Maven Wrapper (`./mvnw`): the enforcer refuses Maven 4.
 
-    JAVA_HOME="$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home" mvn -B -ntp clean verify
+    JAVA_HOME="$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home" ./mvnw -B -ntp clean verify
 
 One module: add `-pl stride-application-core -am`. One test: add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`.
-Dependency footprint: `mvn -o dependency:tree -Dscope=runtime -pl stride-application-core`.
+Dependency footprint: `./mvnw -o dependency:tree -Dscope=runtime -pl stride-application-core`.
 
 ## Modules
 
