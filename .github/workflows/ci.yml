@@ -4,7 +4,7 @@ name: CI
 # and 25 is the oldest runtime users have. Pull requests: build and tests. Pushes to master add coverage and the
 # SonarCloud analysis. After a green build on master (or a run by hand on a branch) the `snapshot` job publishes
 # SNAPSHOTs to maven.descoped.io. Nothing goes to Maven Central from this workflow: releases go through the Release
-# workflow (docs/releasing.md).
+# workflow (RELEASING.md).
 on:
   push:
     branches: [master]

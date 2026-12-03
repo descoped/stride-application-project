@@ -30,7 +30,7 @@ Stride is not Spring or Micronaut, and not a Jakarta EE platform or compliance e
 - **Publishing.** Releases only on the owner's word ("release X.Y.Z" approves every step), to Maven Central, by the
   `Release` workflow; SNAPSHOTs only from CI to maven.descoped.io. Never add `<distributionManagement>`, and no AWS
   account ID or CodeArtifact endpoint in any public file (POM, workflow, deployed POM, CI log). Release tags are
-  `v<version>` from 0.1.0; the releases before keep their bare tags. How: [releasing](../docs/releasing.md).
+  `v<version>` from 0.1.0; the releases before keep their bare tags. How: [releasing](../RELEASING.md).
 
 ## Build
 

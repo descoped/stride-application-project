@@ -339,7 +339,7 @@
              defaults publishingServerId `central` (the server in the workflow's settings.xml) and waitUntil
              validated are not written here.
              The sample sets skipPublishing itself, so it is not in the bundle.
-             The steps: docs/releasing.md. -->
+             The steps: RELEASING.md. -->
         <profile>
             <id>central</id>
             <build>

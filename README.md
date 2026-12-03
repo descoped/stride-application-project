@@ -26,10 +26,10 @@ All artifacts have the group id `io.descoped.stride.application`.
 
 | Artifact | Use it for | Documentation |
 |---|---|---|
-| `stride-application-core` | The runtime. Brings `stride-application-api` and `stride-application-config`. | [Runtime](docs/core.md), [lifecycle and components](docs/api.md), [configuration](docs/config.md) |
-| `stride-application-junit-jupiter` | Tests: the JUnit extension and HTTP test client. Test scope. | [Testing](docs/testing.md) |
-| `stride-application-security` | Optional. JWT bearer authentication for a resource server. | [Authentication](docs/security.md) |
-| `stride-application-openapi` | Optional. Serves the OpenAPI description of your resources. | [OpenAPI](docs/openapi.md) |
+| `stride-application-core` | The runtime. Brings `stride-application-api` and `stride-application-config`. | [Runtime](docs/modules/core.md), [lifecycle and components](docs/modules/api.md), [configuration](docs/modules/config.md) |
+| `stride-application-junit-jupiter` | Tests: the JUnit extension and HTTP test client. Test scope. | [Testing](docs/modules/testing.md) |
+| `stride-application-security` | Optional. JWT bearer authentication for a resource server. | [Authentication](docs/modules/security.md) |
+| `stride-application-openapi` | Optional. Serves the OpenAPI description of your resources. | [OpenAPI](docs/modules/openapi.md) |
 | `stride-application-parent` | The parent POM of the artifacts above; you do not need it. | |
 
 ```xml
@@ -164,19 +164,19 @@ class PingTest {
 }
 ```
 
-[Testing](docs/testing.md) shows how to test your own configuration and components.
+[Testing](docs/modules/testing.md) shows how to test your own configuration and components.
 
 ## Documentation
 
 The developer documentation is in [`docs/`](docs/README.md), one document for each module:
 
-- [The runtime](docs/core.md): services, REST resources, servlets, filters, run levels, threads, shutdown.
-- [Lifecycle and components](docs/api.md): starting and stopping, and handing Stride the objects you built.
-- [Configuration](docs/config.md): keys, layers, environment variables, declaring components in code.
-- [Testing](docs/testing.md): the JUnit extension and the test client.
-- [Authentication](docs/security.md): JWT bearer authentication.
-- [OpenAPI](docs/openapi.md): serving the OpenAPI description.
-- [The sample application](docs/sample.md): a complete application to copy from.
+- [The runtime](docs/modules/core.md): services, REST resources, servlets, filters, run levels, threads, shutdown.
+- [Lifecycle and components](docs/modules/api.md): starting and stopping, and handing Stride the objects you built.
+- [Configuration](docs/modules/config.md): keys, layers, environment variables, declaring components in code.
+- [Testing](docs/modules/testing.md): the JUnit extension and the test client.
+- [Authentication](docs/modules/security.md): JWT bearer authentication.
+- [OpenAPI](docs/modules/openapi.md): serving the OpenAPI description.
+- [The sample application](docs/modules/sample.md): a complete application to copy from.
 
 What changes for an application between versions is in the [changelog](CHANGELOG.md).
 
@@ -194,7 +194,7 @@ works too.
 - One test class: add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`
 - Into your local repository, for use from another project: `./mvnw install`
 
-How a version is released is in [docs/releasing.md](docs/releasing.md).
+How a version is released is in [RELEASING.md](RELEASING.md).
 
 The tests run from an IDE as they are, with no extra setup.
 
