@@ -36,12 +36,12 @@ All artifacts have the group id `io.descoped.stride.application`.
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-core</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-junit-jupiter</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <scope>test</scope>
 </dependency>
 ```
