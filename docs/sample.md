@@ -175,11 +175,8 @@ server. How long they get is `services.jetty.server.config.stopTimeout`, by defa
 
 ## Not a published artifact
 
-The sample is part of the build so that it stays correct, but it is never uploaded:
-
-- the builds that publish leave it out with `-pl '!:stride-application-sample'`;
-- the sample's own POM fails, in the first build phase, any build that has both the sample and the publishing
-  profile `central`.
+The sample is part of the build so that it stays correct, but it is never uploaded: its POM sets
+`skipPublishing` (never on Maven Central) and `maven.deploy.skip` (never on maven.descoped.io as a SNAPSHOT).
 
 Do not depend on `stride-application-sample`. Copy from it.
 

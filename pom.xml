@@ -76,6 +76,7 @@
                 </configuration>
             </plugin>
 
+            <!-- This aggregator is never published: it is not a parent and has nothing to share. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-deploy-plugin</artifactId>
