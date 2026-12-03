@@ -241,13 +241,13 @@ Values under `services.<name>.metadata` are added to the HK2 descriptor of a dis
 
 ### What can be injected
 
-These are available to every class that HK2 or Jersey creates:
+These are available to every class that HK2 creates. A resource that Jersey creates from its class gets them
+too, except the services named in the configuration: see the note below the table.
 
 | Type | What it is |
 |---|---|
 | `ApplicationConfiguration` | The configuration the application was created with. |
 | `Components` | The objects the application handed in. |
-| `StrideApplication` | The application itself. |
 | `org.glassfish.hk2.api.ServiceLocator` | The HK2 registry. Also returned by `StrideApplication.getServiceLocator()`. |
 | `com.fasterxml.jackson.databind.ObjectMapper` | See [Use the ObjectMapper](#use-the-objectmapper). |
 | `org.glassfish.hk2.api.messaging.Topic<T>` | See [Publish and receive events](#publish-and-receive-events). |
@@ -258,6 +258,15 @@ These are available to every class that HK2 or Jersey creates:
 
 Nothing is obtainable only by injection: the same objects can be read from
 `application.getServiceLocator().getService(Type.class)`.
+
+The `StrideApplication` itself is not injectable: it is registered under its implementation class only. Pass it
+to the objects that need it.
+
+Jersey creates a resource from its class in a child locator of the application's, and that locator cannot create
+a service named in the configuration, with or without a run level. Such an `@Inject` parameter makes the request
+fail with a 500, and naming the service as an `Args` constructor argument makes `start()` fail. Build such a
+resource yourself and hand it in; see
+[Wire an application](../guides/wiring.md#a-resource-created-from-its-class-cannot-inject-such-a-service).
 
 ## Use the ObjectMapper
 
@@ -385,8 +394,9 @@ parameters such as `@Context UriInfo` work as usual.
 
 ### A class
 
-Name the class in the configuration and Jersey creates it. An `@Inject` constructor receives services, including
-those handed in with `Components.service(..)`.
+Name the class in the configuration and Jersey creates it. An `@Inject` constructor receives the instances
+handed in with `Components.service(..)` and the objects Stride offers, but not a service named in the
+configuration (see [What can be injected](#what-can-be-injected)).
 
 ```java
 import io.descoped.stride.application.config.Resource;
@@ -856,8 +866,8 @@ Services:
 | `services.hk2.defaults.enabled` | `true` | Whether a discovered named service without its own `services.<name>.enabled` key is on. |
 | `services.hk2.threadcount` | `20` | How many services of one run level may start at the same time. |
 | `services.hk2.threadpolicy` | `FULLY_THREADED` | The HK2 run level threading policy: `FULLY_THREADED`, or `USE_NO_THREADS` to start the services of a run level one after another on the calling thread. |
-| `services.hk2.SystemInjectResolver.enabled` | `true` | Declared for the HK2 service of that name. Leave it on. |
-| `services.hk2.HK2TopicDistributionService.enabled` | `true` | Declared for the HK2 service of that name. Leave it on. |
+| `services.hk2.SystemInjectResolver.enabled` | `true` | Declared for HK2's injection resolver. HK2 adds it itself, so `false` does not switch it off. |
+| `services.hk2.HK2TopicDistributionService.enabled` | `true` | Declared for HK2's topic distribution service. Stride adds it in code, so `false` does not switch it off. |
 | `services.hk2.DefaultRunLevelContext.enabled` | `true` | Switch of HK2's run level context, a service of that name. Run levels need it: leave it on. |
 | `logging.verbose` | `false` | Debug lines about services and run levels. |
 

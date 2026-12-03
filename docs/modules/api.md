@@ -372,8 +372,7 @@ var configuration = ApplicationConfiguration.builder()
 
 The instance is bound as it is. Stride does not inject into it and does not destroy it.
 
-Stride also offers three objects of its own for injection: the `ApplicationConfiguration`, the `Components` and
-the `StrideApplication`.
+Stride also offers two objects of its own for injection: the `ApplicationConfiguration` and the `Components`.
 
 ## Let Stride create the classes instead
 
