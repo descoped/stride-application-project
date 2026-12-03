@@ -621,8 +621,8 @@ keys.
 ## Reference: keys declared by this module
 
 This module's `META-INF/stride/defaults.properties` declares the keys that the config, api and core modules read.
-The optional modules declare their own; see [security.md](security.md) and [openapi.md](openapi.md). What the
-server does with these settings is described in [core.md](core.md).
+Of the optional modules, security declares its own keys (see [security.md](security.md)); openapi reads none. What
+the server does with these settings is described in [core.md](core.md).
 
 ### Application
 

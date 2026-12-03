@@ -322,8 +322,8 @@ In a servlet or a servlet filter that runs after authentication, the same values
 `HttpServletRequest`: `getUserPrincipal()`, `getRemoteUser()` (the subject), `getAuthType()` (`Bearer`) and
 `isUserInRole(role)`.
 
-If the application also uses [openapi.md](openapi.md), the OpenAPI document declares the bearer scheme when a
-filter named `security` is in force. The operations behind `security.public-paths` can be marked as open in that
+If the application also uses [`stride-application-openapi`](openapi.md), the OpenAPI document declares the bearer
+scheme when a filter named `security` is in force. The operations behind `security.public-paths` can be marked as open in that
 document; the mark does not open a path.
 
 ## Hand in the filter yourself
