@@ -630,11 +630,12 @@
                         </goals>
                         <configuration>
                             <rules>
-                                <!-- central-publishing-maven-plugin does not work on Maven 4 (Central's
-                                     documentation). The upper bound 4.0.0-alpha also refuses Maven 4's alphas,
+                                <!-- 3.9.0: the pinned maven-help-plugin and versions-maven-plugin need it. Not
+                                     Maven 4: central-publishing-maven-plugin does not work on it (Central's
+                                     documentation); the upper bound 4.0.0-alpha also refuses Maven 4's alphas,
                                      betas and release candidates, which [,4) lets through. -->
                                 <requireMavenVersion>
-                                    <version>[3.6.3,4.0.0-alpha)</version>
+                                    <version>[3.9.0,4.0.0-alpha)</version>
                                 </requireMavenVersion>
                             </rules>
                         </configuration>
