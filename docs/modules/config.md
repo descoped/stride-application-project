@@ -661,8 +661,8 @@ the server does with these settings is described in [core.md](core.md).
 | `services.hk2.defaults.enabled` | `true` | Whether a named service that HK2 discovers is enabled when neither `services.<name>.enabled` nor `services.hk2.<name>.enabled` is set. |
 | `services.hk2.threadpolicy` | `FULLY_THREADED` | The threading policy of the HK2 run level controller (`RunLevelController.ThreadingPolicy`): `FULLY_THREADED` or `USE_NO_THREADS`. |
 | `services.hk2.threadcount` | `20` | How many services of one run level may start at the same time, each on its own virtual thread. |
-| `services.hk2.SystemInjectResolver.enabled` | `true` | Keeps the HK2 service of that name enabled. |
-| `services.hk2.HK2TopicDistributionService.enabled` | `true` | Keeps the HK2 service of that name enabled. |
+| `services.hk2.SystemInjectResolver.enabled` | `true` | Declared for HK2's injection resolver. HK2 adds that service itself, not through the class-path discovery these switches act on, so `false` does not switch it off. |
+| `services.hk2.HK2TopicDistributionService.enabled` | `true` | Declared for HK2's topic distribution service. Stride adds it in code, not through class-path discovery, so `false` does not switch it off. |
 | `services.hk2.DefaultRunLevelContext.enabled` | `true` | Keeps the HK2 service of that name enabled. |
 
 ### Jetty
