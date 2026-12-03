@@ -73,7 +73,8 @@ jobs:
         with:
           java-version: '25'
           distribution: temurin
-          cache: maven
+          # No Maven cache: the signing key and the Portal token are in this job, so its plugins come fresh from
+          # Maven Central, never from a cache another workflow wrote
 
       - name: The version (dry run)
         if: inputs.dry_run
