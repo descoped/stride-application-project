@@ -1,15 +1,14 @@
 name: CI
 
 # Built on JDK 25, the baseline: every build compiles with `release 25`, so the bytecode does not depend on the JDK,
-# and 25 is the oldest runtime users have. Pull requests: build and tests. Pushes to master and release tags add
-# coverage and the SonarCloud analysis. After a green build on master (or a run by hand on a branch) the `snapshot`
-# job publishes SNAPSHOTs to maven.descoped.io. Nothing goes to Maven Central from CI: releases are signed and
-# uploaded by the owner (docs/releasing.md).
+# and 25 is the oldest runtime users have. Pull requests: build and tests. Pushes to master add coverage and the
+# SonarCloud analysis. After a green build on master (or a run by hand on a branch) the `snapshot` job publishes
+# SNAPSHOTs to maven.descoped.io. Nothing goes to Maven Central from this workflow: releases go through the Release
+# workflow (docs/releasing.md).
 on:
   push:
     branches: [master]
-    # Release tags are built and tested; nothing is published for them.
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    # Not on release tags: release:prepare built and tested the release, and its commits carry [skip ci]
     paths-ignore:
       - '**/*.md'
       - 'LICENSE'
