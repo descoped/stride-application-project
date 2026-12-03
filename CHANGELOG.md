@@ -2,6 +2,18 @@
 
 What changes for an application built on Stride. Changes that only concern Stride's own build are left out.
 
+## 0.1.1
+
+- **dynamic-configuration 3.2.0** (was 3.0.1). Stride's own configuration reads the same as before. An application
+  that also uses dynamic-configuration's API directly gets its changes: `null` means "not there" instead of
+  throwing, `getList` reads `\,` as a comma inside an item, and YAML and JSON files can be read once
+  `org.snakeyaml:snakeyaml-engine` is added. Stride's own sources are still properties files only
+  (`application.properties` and the override files): a YAML or JSON file is read only when the application adds
+  it through `configuration(...)`. See its
+  [3.1.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.1.0) and
+  [3.2.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.2.0) release notes. It brings no
+  new jars.
+
 ## 0.1.0 (2026-11-18)
 
 The last release was 0.0.23, in February 2023. After it Stride was published only as `0.0.24-SNAPSHOT`, which is
