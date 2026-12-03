@@ -24,6 +24,9 @@ released.
   [3.1.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.1.0) and
   [3.2.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.2.0) release notes. It brings no
   new jars.
+- **nimbus-jose-jwt 10.11** (was 10.10), in `stride-application-security`. It adds a module descriptor for Java 23
+  and newer and accepts EC keys with curve names it does not support; token verification is unchanged. It brings
+  no new jars.
 - **The parent POM declares `https://maven.descoped.io/`** as a repository, for SNAPSHOTs only (releases are
   disabled there). Your build inherits it through Stride's POMs; it is never asked for a release, and Stride's
   releases depend on no SNAPSHOT.
