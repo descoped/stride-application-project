@@ -334,10 +334,10 @@
 
     <profiles>
         <!-- Releases to Maven Central only: the enforcer stops a SNAPSHOT at validate, then
-             central-publishing-maven-plugin uploads the bundle to the Portal and waits until it is validated.
-             Nothing is public until Ove presses Publish in the Portal. The defaults publishingServerId `central`
-             (the server in ~/.m2/settings.xml) and waitUntil validated are not written here. The sample sets
-             skipPublishing itself, so it is not in the bundle.
+             central-publishing-maven-plugin uploads the bundle to the Portal, which validates and publishes it, and
+             waits until it is published. The Release workflow deploys with it (.github/workflows/release.yml); the
+             default publishingServerId `central` (the server in the workflow's settings.xml) is not written here.
+             The sample sets skipPublishing itself, so it is not in the bundle.
              The steps: docs/releasing.md. -->
         <profile>
             <id>central</id>
@@ -400,17 +400,22 @@
                             <!-- MD5 and SHA-1 only, the checksums Central requires: the default (all) adds SHA-256
                                  and SHA-512, two more files per artifact on the namespace's monthly file count. -->
                             <checksums>required</checksums>
-                            <!-- false is the default, written on purpose: a release is published only when Ove
-                                 presses Publish in the Portal, and no plugin update may change that unnoticed. -->
-                            <autoPublish>false</autoPublish>
+                            <!-- The Portal publishes the deployment once it is validated, and the deploy waits
+                                 until it is published (Central takes 10 to 60 minutes; at most two hours here), so
+                                 the Release workflow goes on to the GitHub release: a release is started on Ove's
+                                 word, with nothing to press. -->
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                            <waitMaxTime>7200</waitMaxTime>
                         </configuration>
                     </plugin>
                 </plugins>
             </build>
         </profile>
 
-        <!-- Central requires a signature on every file. gpg signs with its default-key (see ~/.m2/NOTES.md);
-             maven-gpg-plugin's sign goal runs at verify by default. -->
+        <!-- Central requires a signature on every file. In the Release workflow gpg signs with the release signing
+             subkey, the only secret key in its keyring, and the plugin reads its passphrase from
+             MAVEN_GPG_PASSPHRASE. maven-gpg-plugin's sign goal runs at verify by default. -->
         <profile>
             <id>sign</id>
             <build>
