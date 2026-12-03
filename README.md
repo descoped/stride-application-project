@@ -187,7 +187,7 @@ What changes for an application between versions is in the [changelog](CHANGELOG
 ```
 
 The build needs JDK 25 or newer. If your default JDK is older, point `JAVA_HOME` at a newer one. `./mvnw` is the
-Maven Wrapper: it uses the Maven version the build is made for; an installed `mvn` 3.6.3 or newer (not Maven 4)
+Maven Wrapper: it uses the Maven version the build is made for; an installed `mvn` 3.9.0 or newer (not Maven 4)
 works too.
 
 - One module with what it depends on: `./mvnw verify -pl stride-application-core -am`

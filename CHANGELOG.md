@@ -4,6 +4,17 @@ What changes for an application built on Stride. Changes that only concern Strid
 
 ## 0.1.1
 
+A small release: dynamic-configuration 3.2.0 underneath, and SNAPSHOTs of Stride for trying changes before they are
+released.
+
+### Highlights
+
+- **SNAPSHOTs are published** to `https://maven.descoped.io/`: `0.1.1-SNAPSHOT` from `master`, after every green
+  build. They were not published before. See
+  [SNAPSHOTs](https://github.com/descoped/stride-application-project/blob/master/README.md#snapshots) in the README.
+
+### Upgrading from 0.1.0
+
 - **dynamic-configuration 3.2.0** (was 3.0.1). Stride's own configuration reads the same as before. An application
   that also uses dynamic-configuration's API directly gets its changes: `null` means "not there" instead of
   throwing, `getList` reads `\,` as a comma inside an item, and YAML and JSON files can be read once
@@ -16,9 +27,6 @@ What changes for an application built on Stride. Changes that only concern Strid
 - **nimbus-jose-jwt 10.11** (was 10.10), in `stride-application-security`. It adds a module descriptor for Java 23
   and newer and accepts EC keys with curve names it does not support; token verification is unchanged. It brings
   no new jars.
-- **SNAPSHOTs are published** to `https://maven.descoped.io/`: `0.1.1-SNAPSHOT` from `master`, after every green
-  build. They were not published before. See
-  [SNAPSHOTs](https://github.com/descoped/stride-application-project/blob/master/README.md#snapshots) in the README.
 - **The parent POM declares `https://maven.descoped.io/`** as a repository, for SNAPSHOTs only (releases are
   disabled there). Your build inherits it through Stride's POMs; it is never asked for a release, and Stride's
   releases depend on no SNAPSHOT.
