@@ -129,15 +129,19 @@ The application reads its configuration, wires its objects and starts:
 
 ```java
 public static void main(String[] args) {
-    ApplicationConfiguration configuration = ApplicationConfiguration.builder().defaults().build();
+    var configuration = ApplicationConfiguration.builder()
+            .defaults()
+            .build();
 
-    Greetings greetings = new Greetings(configuration.requireString("greeting.salutation"));
-    Components components = Components.builder()
+    var salutation = configuration.requireString("greeting.salutation");
+    var greetings = new Greetings(salutation);
+    var components = Components.builder()
             .resource(new GreetingResource(greetings))
             .build();
 
-    StrideApplication application = StrideApplication.create(configuration, components);
-    Runtime.getRuntime().addShutdownHook(new Thread(application::close, "shutdown"));
+    var application = StrideApplication.create(configuration, components);
+    Runtime.getRuntime().addShutdownHook(
+            new Thread(application::close, "shutdown"));
     application.start();
 }
 ```

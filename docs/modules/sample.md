@@ -69,7 +69,8 @@ static ApplicationConfiguration.Builder configuration() {
 }
 
 static Components components(ApplicationConfiguration configuration) {
-    Greetings greetings = new Greetings(configuration.requireString("greeting.salutation"));
+    var salutation = configuration.requireString("greeting.salutation");
+    var greetings = new Greetings(salutation);
     return Components.builder()
             .resource(new GreetingResource(greetings))
             .build();
@@ -77,11 +78,14 @@ static Components components(ApplicationConfiguration configuration) {
 
 public static void main(String[] args) {
     ApplicationConfiguration configuration = configuration().build();
-    StrideApplication application = StrideApplication.create(configuration, components(configuration));
+    var application = StrideApplication.create(
+            configuration, components(configuration));
     // close() lets requests that are running finish, then stops the server
-    Runtime.getRuntime().addShutdownHook(new Thread(application::close, "shutdown"));
+    Runtime.getRuntime().addShutdownHook(
+            new Thread(application::close, "shutdown"));
     application.start();
-    log.info("Listening on http://{}:{}/greetings/world", application.getHost(), application.getLocalPort());
+    log.info("Listening on http://{}:{}/greetings/world",
+            application.getHost(), application.getLocalPort());
 }
 ```
 
@@ -154,7 +158,8 @@ class GreetingApplicationTest {
 
     @RegisterExtension
     static final StrideExtension stride = StrideExtension.builder()
-            .configuration(() -> GreetingApplication.configuration().overrideProperty("greeting.salutation", "Hei"))
+            .configuration(() -> GreetingApplication.configuration()
+                    .overrideProperty("greeting.salutation", "Hei"))
             .components(GreetingApplication::components)
             .build();
 
@@ -163,12 +168,16 @@ class GreetingApplicationTest {
         var response = client.get("/greetings/Ada").expect200Ok().response();
 
         assertEquals("{\"message\":\"Hei, Ada!\"}", response.body());
-        assertEquals("application/json", response.headers().firstValue("Content-Type").orElseThrow());
+        var contentType = response.headers()
+                .firstValue("Content-Type")
+                .orElseThrow();
+        assertEquals("application/json", contentType);
     }
 
     @Test
     void withoutAuthenticationThereIsNoCallerToName(TestClient client) {
-        assertEquals("{\"message\":\"Hei, stranger!\"}", client.get("/greetings").expect200Ok().response().body());
+        var response = client.get("/greetings").expect200Ok().response();
+        assertEquals("{\"message\":\"Hei, stranger!\"}", response.body());
     }
 
     @Test
