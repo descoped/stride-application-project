@@ -91,7 +91,7 @@ already on Central is not uploaded again.
 Once the version is on Maven Central:
 
 ```sh
-curl -sfI "https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/$version/stride-application-core-$version.pom"
+curl -sfI "https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/${version:?}/stride-application-core-${version:?}.pom"
 gh workflow run release.yml -f version="${version:?}" -f step=github-release
 ```
 
