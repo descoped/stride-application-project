@@ -175,16 +175,20 @@ public final class GreetingApplication {
     }
 
     static Components components(ApplicationConfiguration configuration) {
-        Greetings greetings = new Greetings(configuration.requireString("greeting.salutation"));
+        var salutation = configuration.requireString("greeting.salutation");
+        var greetings = new Greetings(salutation);
         return Components.builder()
                 .resource(new GreetingResource(greetings))
                 .build();
     }
 
     public static void main(String[] args) {
-        ApplicationConfiguration configuration = configuration().build();
-        StrideApplication application = StrideApplication.create(configuration, components(configuration));
-        Runtime.getRuntime().addShutdownHook(new Thread(application::close, "shutdown"));
+        var configuration = configuration().build();
+        var components = components(configuration);
+
+        var application = StrideApplication.create(configuration, components);
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(application::close, "shutdown"));
         application.start();
     }
 }
@@ -249,13 +253,16 @@ class GreetingApplicationTest {
 
     @RegisterExtension
     static final StrideExtension stride = StrideExtension.builder()
-            .configuration(() -> GreetingApplication.configuration().overrideProperty("greeting.salutation", "Hei"))
+            .configuration(() -> GreetingApplication.configuration()
+                    .overrideProperty("greeting.salutation", "Hei"))
             .components(GreetingApplication::components)
             .build();
 
     @Test
     void greetsByName(TestClient client) {
-        var response = client.get("/greetings/Ada").expect200Ok().response();
+        var response = client.get("/greetings/Ada")
+                .expect200Ok()
+                .response();
 
         assertEquals("{\"message\":\"Hei, Ada!\"}", response.body());
     }
