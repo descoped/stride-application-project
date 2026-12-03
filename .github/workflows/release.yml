@@ -122,6 +122,13 @@ jobs:
           bundle=stride-application-parent/target/central-publishing/central-bundle.zip
           unzip -q "$bundle" -d "$RUNNER_TEMP/bundle"
           echo "$(find "$RUNNER_TEMP/bundle" -type f | wc -l) files, $(find "$RUNNER_TEMP/bundle" -name '*.asc' | wc -l) signatures"
+          # Every artifact (jar, sources, Javadoc, POM) has its signature
+          unsigned=$(find "$RUNNER_TEMP/bundle" -type f ! -name '*.asc' ! -name '*.md5' ! -name '*.sha1' \
+            -exec sh -c '[ -f "$1.asc" ] || echo "$1"' _ {} \;)
+          if [ -n "$unsigned" ]; then
+            echo "::error::not signed: $unsigned"
+            exit 1
+          fi
           export GNUPGHOME="$RUNNER_TEMP/verify"
           mkdir -m 700 "$GNUPGHOME"
           curl --silent --fail https://keys.openpgp.org/vks/v1/by-fingerprint/91AC8EF67A3C2615B47B68C7D25CC8C8B6DAF1D4 \
