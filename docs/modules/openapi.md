@@ -1,3 +1,9 @@
+---
+title: OpenAPI (openapi)
+description: Serve the OpenAPI document of a Stride application's JAX-RS resources at /openapi.json and /openapi.yaml.
+order: 6
+---
+
 # OpenAPI
 
 `stride-application-openapi` serves the OpenAPI document of your application: a machine-readable description of
@@ -11,11 +17,18 @@ description. It is optional: [core](core.md) does not bring Swagger.
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-openapi</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
 
-The module brings `swagger-jaxrs2-jakarta`, and with it the Swagger annotations.
+The module depends on `stride-application-config` and `stride-application-api`, not on core. The application
+depends on `stride-application-core` as well: core runs the server and registers the resource.
+
+The module brings `swagger-jaxrs2-jakarta` 2.2.56, and with it the Swagger annotations. Swagger in turn brings
+`swagger-core-jakarta`, `swagger-models-jakarta`, `swagger-annotations-jakarta`, `swagger-integration-jakarta`,
+`classgraph`, `javassist`, `commons-lang3`, `jakarta.validation-api`, `jackson-dataformat-yaml`, `snakeyaml`,
+`jackson-datatype-jsr310` and the Jackson JSON provider for Jakarta REST (`jackson-jakarta-rs-json-provider`,
+`jackson-jakarta-rs-base`, `jackson-module-jakarta-xmlbind-annotations`).
 
 An application that has a module descriptor adds:
 
@@ -213,6 +226,10 @@ also switched off by a property, in `application.properties` or with `overridePr
 ```properties
 resources.openapi.enabled=false
 ```
+
+Because the builder declares the key, an environment variable or a system property can set it too
+(`-Dresources.openapi.enabled=false`), with `defaults()` or `testDefaults()`. The key follows the name given to
+`Resource.builder`.
 
 ## Test it
 

@@ -1,4 +1,10 @@
-# Configuration: stride-application-config
+---
+title: Configuration (config)
+description: Build a Stride application's layered configuration, read its keys, and declare services, filters, servlets and resources with builders.
+order: 3
+---
+
+# Configuration
 
 `stride-application-config` holds an application's configuration. It reads keys and values from layered sources,
 and it has builders that declare the services, filters, servlets and REST resources Stride should create. Every
@@ -10,9 +16,12 @@ add it yourself in a library that reads configuration without depending on those
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-config</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
+
+The module brings `io.descoped.config:dynamic-configuration` (which reads the sources, and brings `slf4j-api`),
+`jackson-databind` and the Jakarta Servlet API.
 
 The Java module is `stride.application.config`. It exports `io.descoped.stride.application.config` (the
 configuration and the builders) and `io.descoped.stride.application.jackson` (`JsonElement`). It also exports two
@@ -30,13 +39,14 @@ ApplicationConfiguration configuration = ApplicationConfiguration.builder()
         .build();
 ```
 
-`ApplicationConfiguration` is immutable. Every source is read once, in `build()`.
+Every source is read once, in `build()`. A built configuration does not see later changes to files, environment
+variables or system properties; build a new one to read them again.
 
 The builder methods that choose where values come from:
 
 | Method | What it adds |
 |---|---|
-| none | Only the module defaults, the components declared in code and `overrideProperty`. Environment variables and system properties are not read. |
+| none | Only the module defaults, the components declared in code and `overrideProperty`. Environment variables and system properties override nothing. |
 | `defaults()` | `application.properties` from the class path, then `local_override.properties` from the working directory, then environment variables, then system properties. |
 | `testDefaults()` | As `defaults()`, with `test_override.properties` from the class path in place of `local_override.properties`. |
 | `configuration(sources -> ..)` | Your own sources, in place of `defaults()` and `testDefaults()`. The argument is a `Consumer<DynamicConfiguration.Builder>`. |
@@ -63,8 +73,9 @@ ApplicationConfiguration configuration = ApplicationConfiguration.builder()
 ```
 
 `DynamicConfiguration.Builder` (package `io.descoped.config`) also has `classpath(name)`, `resource(url)`,
-`file(path)`, `requiredFile(path)`, `directory(path)`, `values(map)`, `source(..)`, `environment(prefix)` and
-`systemProperties(prefix)`.
+`file(path)`, `requiredFile(path)`, `directory(path)`, `value(key, value)`, `values(map)`, `source(..)`,
+`environment(prefix)`, `strictEnvironment(prefix)`, `systemProperties(prefix)` and `profiles(names..)`. The module
+defaults are always added before your sources, and `overrideProperty` values after them.
 
 In a test, start from the application's own builder and override what the test needs:
 
@@ -98,8 +109,24 @@ Two rules keep it predictable:
 
 A value can refer to another key with `${other.key}`, or with `${other.key:fallback}` to give a value for when
 that key does not exist. The security module's defaults do this: `filters.security.enabled=${security.enabled}`.
-A reference to a key that does not exist, without a fallback, fails when the configuration is built. Write `$${`
-for a literal `${`.
+A reference to a key that does not exist, without a fallback, fails when the configuration is built, and so does
+a cycle of references. Write `$${` for a literal `${`.
+
+### When build() fails
+
+`build()` checks the whole configuration and throws when it is not valid:
+
+| Problem | Exception |
+|---|---|
+| No `META-INF/stride/defaults.properties` is visible to the class loader (see `classLoader(..)`). | `IllegalStateException`: `META-INF/stride/defaults.properties of stride-application-config is not on the class path` |
+| Two modules declare the same key. | `IllegalStateException` naming the key and both files. |
+| A key is both a value and the parent of other keys (`a.b=1` and `a.b.c=2`). | `IllegalArgumentException`: `Property '<key>' is both a value and a parent of other properties`, naming one of the two keys. |
+| A reference to a missing key without a fallback, or a cycle of references. | `io.descoped.config.ConfigurationException` naming each key and its source. |
+| One environment variable matches two keys (see [Override a key from the environment](#override-a-key-from-the-environment)). | `io.descoped.config.ConfigurationException` |
+| A file added with `requiredFile(path)` does not exist. | `io.descoped.config.ConfigurationException` |
+
+A missing key or a malformed value is not found by `build()`. It fails when it is read (see
+[Read a value](#read-a-value)).
 
 ## Declare your own keys
 
@@ -129,7 +156,8 @@ services.jetty.server.config.port=8080
 ## Override a key from the environment
 
 The environment variable for a key is the key in upper case, with each character that is not a letter or a digit
-replaced by `_`:
+replaced by `_`. The configuration library looks for three names, in this order, and uses the first that is set:
+the key as written, the key with those characters replaced by `_`, and that in upper case.
 
 | Key | Environment variable | System property |
 |---|---|---|
@@ -249,21 +277,24 @@ Services.builder()
 |---|---|---|
 | `enabled(boolean)` | `services.<name>.enabled` | Whether Stride creates the service. |
 | `clazz(Class)`, `className(String)` | `services.<name>.config.class` | The class to create. |
-| `runLevel(int)` | `services.<name>.config.runLevel` | The run level it starts at. A service without a run level is not started with the application: it is created the first time it is asked for. |
-| `metadata(Metadata.Builder)` | `services.<name>.metadata.<property>` | Free-form properties attached to the service. |
+| `runLevel(int)` | `services.<name>.config.runLevel` | The run level it starts at. Application services use 1 to 9; the web server is assembled at 10 and the listener starts at 11. A service without a run level is not started with the application: it is created the first time it is asked for. |
+| `metadata(Metadata.Builder)` | `services.<name>.metadata.<property>` | Free-form text properties, built with `Metadata.builder().property(name, value)`. Read them back with `service.metadata().value(name)`. |
 
-A class named here must not carry a scope annotation or HK2's `@Service`; Stride refuses to start and says so.
+A class named here must not carry a scope annotation or HK2's `@Service`: `StrideApplication.create(..)` then
+fails with an `IllegalStateException` that names the service and the class.
 
 An entry without a class configures a service that HK2 discovers by itself under that name. This is how Stride's
-own services are switched: `services.jetty.server.enabled`, `services.jersey.server.enabled`.
+own services are switched: `services.jetty.server.enabled`, `services.jersey.server.enabled`. For such a service
+the `metadata` properties are also added to its HK2 descriptor.
 
 A named service that HK2 discovers is switched by `services.<name>.enabled`, where `<name>` is the whole name of
 the service. A key of the same name elsewhere in the configuration is not its switch: a service named `server`
-is switched by `services.server.enabled`, not by `services.jetty.server.enabled`. Without the key,
-`services.hk2.defaults.enabled` decides, and its default is `true`. To keep such a service off, set
-`services.<name>.enabled=false` in a properties file or with `overrideProperty`. To set it from an environment
-variable or a system property, declare the key in your own `META-INF/stride/defaults.properties` first. A service
-without a name is always enabled.
+is switched by `services.server.enabled`, not by `services.jetty.server.enabled`. Without that key,
+`services.hk2.<name>.enabled` decides; this is how the `services.hk2.*.enabled` defaults keep HK2's own services
+on. Without either, `services.hk2.defaults.enabled` decides, and its default is `true`. To keep such a service
+off, set `services.<name>.enabled=false` in a properties file or with `overrideProperty`. To set it from an
+environment variable or a system property, declare the key in your own `META-INF/stride/defaults.properties`
+first. A service without a name is always enabled.
 
 `Service.builder(Class)` declares a service of that class, named after the class:
 `Service.builder(OrderService.class).runLevel(5)`.
@@ -374,7 +405,8 @@ public class StockServlet extends HttpServlet {
 }
 ```
 
-A binding whose service name is not declared, or is declared without a class, sets nothing and does not fail.
+A binding whose service name is not declared, is declared without a class, or is disabled, sets nothing and does
+not fail.
 Add a `ServletContextValidation` to fail at startup instead.
 
 `bind(attributeName, Class)` is the same with the class name as the service name. It finds a service declared
@@ -391,7 +423,9 @@ with `Service.builder(Class)`.
 | `requireNamedService(type, name)` | A service of that type and name: one an initializer added (see below), or any other named service of the application. |
 
 On a servlet (`Servlet.Builder.validate(..)`) the requirements are checked after the servlet's bindings are set.
-A missing attribute fails with `Required servletContext attribute 'stock' for 'stock' servlet IS NOT set!`. A
+A failed requirement is a `jakarta.validation.ValidationException`, raised while the web server is assembled at
+run level 10: `start()` throws, and the messages of the exception and its causes include it. A missing attribute
+fails with `Required servletContext attribute 'stock' for 'stock' servlet IS NOT set!`. A
 missing named service fails with `Required service 'com.example.Stock' named 'main' for 'stock' servlet is NOT
 available!`.
 
@@ -505,7 +539,10 @@ for (Service service : configuration.services().iterator()) {
 ```
 
 Each collection has a lookup by name, a lookup by class name and `iterator()`. All three give declared components
-only. A lookup returns an `Optional`, which is empty for a name or a class that is not declared.
+only, including the entries Stride's defaults declare, such as the service `jetty.server` and the filter `cors`.
+A lookup returns an `Optional`, which is empty for a name or a class that is not declared. The parent of a dotted
+name is not a component: `service("jetty")` is empty. `Service.runLevel()` returns `-2` (HK2's
+`RunLevel.RUNLEVEL_VAL_INITIAL`) for a service without a run level.
 
 | Collection | By name | By class name |
 |---|---|---|
@@ -591,8 +628,8 @@ server does with these settings is described in [core.md](core.md).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `logging.verbose` | `false` | With debug logging on, log which services are enabled and configured. |
-| `application.alias` | `default` | The application's name. The OpenAPI module uses it in the document title. |
+| `logging.verbose` | `false` | With debug logging on, log which services are enabled and configured, and each run level reached. |
+| `application.alias` | `default` | The application's name. The OpenAPI module uses it in the document title, and the security module's `security.realm` defaults to it. |
 | `application.version` | `unknown` | The application's version. The OpenAPI module uses it as the document version. |
 | `application.url` | empty | The address clients reach the application at, for example `https://api.example.com/v1`. Empty means not known. The OpenAPI module lists it as the server. |
 
@@ -600,8 +637,8 @@ server does with these settings is described in [core.md](core.md).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `services.hk2.defaults.enabled` | `true` | Whether a named service that HK2 discovers is enabled when it has no `services.<name>.enabled` key of its own. |
-| `services.hk2.threadpolicy` | `FULLY_THREADED` | The threading policy of the HK2 run level controller (`RunLevelController.ThreadingPolicy`). |
+| `services.hk2.defaults.enabled` | `true` | Whether a named service that HK2 discovers is enabled when neither `services.<name>.enabled` nor `services.hk2.<name>.enabled` is set. |
+| `services.hk2.threadpolicy` | `FULLY_THREADED` | The threading policy of the HK2 run level controller (`RunLevelController.ThreadingPolicy`): `FULLY_THREADED` or `USE_NO_THREADS`. |
 | `services.hk2.threadcount` | `20` | How many services of one run level may start at the same time, each on its own virtual thread. |
 | `services.hk2.SystemInjectResolver.enabled` | `true` | Keeps the HK2 service of that name enabled. |
 | `services.hk2.HK2TopicDistributionService.enabled` | `true` | Keeps the HK2 service of that name enabled. |

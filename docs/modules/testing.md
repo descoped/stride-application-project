@@ -1,3 +1,9 @@
+---
+title: Testing (junit-jupiter)
+description: Test a Stride application with JUnit Jupiter against a real server on a free port, with an HTTP client and status assertions.
+order: 4
+---
+
 # Testing a Stride application
 
 `stride-application-junit-jupiter` is the test library. It starts your application as a real server on a free
@@ -14,21 +20,25 @@ application, for example a resource wired to an in-memory collaborator. The appl
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-junit-jupiter</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <scope>test</scope>
 </dependency>
 ```
 
-The library brings `stride-application-api`, `junit-jupiter-api` and `junit-jupiter-engine` with it. It does not
-bring the runtime: the application is created through `StrideApplication.create`, which needs
-`stride-application-core` on the class path. An application built on Stride already has it. See
-[core.md](core.md).
+The library brings `stride-application-api`, `junit-jupiter-api` and `junit-jupiter-engine` (JUnit 6.1.3) with
+it. Through `stride-application-api` come `stride-application-config`, the Servlet API, `slf4j-api`,
+`jul-to-slf4j` and the HK2 API, which an application on Stride already has. The library does not bring the runtime:
+the application is created through `StrideApplication.create`, which needs `stride-application-core` on the class
+path. An application built on Stride already has it. See [core.md](core.md).
 
 It brings no logging backend. Stride logs through SLF4J, so the tests log with the backend the project has on its
 test class path, for example `slf4j-simple` or Logback. Without one, SLF4J prints a notice and logs nothing.
+`TestApplication` calls `Logging.init()` when the class is loaded, so `java.util.logging` goes to SLF4J in tests
+too; see [api.md](api.md#logging).
 
 Everything is in one package, `io.descoped.stride.application.test.server`. The Java module is
-`stride.application.junit.jupiter`.
+`stride.application.junit.jupiter`; it requires `stride.application.api` and `java.net.http` transitively. The
+module declares no configuration keys of its own: it has no `META-INF/stride/defaults.properties`.
 
 ## Test with the defaults
 
@@ -60,7 +70,7 @@ The application is built from `ApplicationConfiguration.builder().testDefaults()
 Register the extension in a field with `@RegisterExtension` and build it with `StrideExtension.builder()`. The
 builder takes the configuration, the ready-made objects and the client timeout.
 
-This is the test of the sample application, see [sample.md](sample.md):
+This is part of the test of the sample application, see [sample.md](sample.md):
 
 ```java
 import io.descoped.stride.application.test.server.StrideExtension;
@@ -102,7 +112,7 @@ overridden.
 
 `configuration(Supplier<ApplicationConfiguration.Builder>)` supplies the configuration builder. The supplier is
 called for every start, so each application gets a builder of its own. Without it the extension uses
-`ApplicationConfiguration.builder().testDefaults()`.
+`ApplicationConfiguration.builder().testDefaults()`. A `null` supplier throws `NullPointerException`.
 
 Use `overrideProperty` on the builder to set a value for the test. It is the highest configuration layer, see
 [config.md](config.md).
@@ -126,7 +136,8 @@ servlets. It is described in [api.md](api.md). The builder accepts them in two f
 - `components(Supplier<Components>)` supplies objects that do not need the configuration.
 
 Both are called for every start, so an application for each test gets fresh objects. Without either the
-application gets `Components.none()`.
+application gets `Components.none()`. A later call replaces an earlier one, and `null` throws
+`NullPointerException`.
 
 ### Replace a collaborator with a fake
 
@@ -160,7 +171,7 @@ throws `NullPointerException`.
 ```java
 @RegisterExtension
 static final StrideExtension stride = StrideExtension.builder()
-        .components(() -> Components.builder().resource(new GreetingResource()).build())
+        .components(() -> Components.builder().resource(new OrderResource(new FakeOrders())).build())
         .timeout(Duration.ofMillis(500))
         .build();
 ```
@@ -176,10 +187,17 @@ Where the extension is registered decides how long an application lives.
 | `@RegisterExtension` in an instance field | A new one for every test | `@BeforeEach`, `@AfterEach`, tests |
 
 An application for the class is started before `@BeforeAll` methods run and is stopped when the class is done.
+A `@Nested` class uses the application of the class around it and does not start its own.
 
 An application for a test is started before the test and stopped after it, before the next test starts. It does
 not exist yet when the test class is constructed or when `@BeforeAll` runs, so a parameter cannot be resolved
-there. Use a static field to have the application in constructors and `@BeforeAll` methods.
+there: JUnit fails with a `ParameterResolutionException` whose cause is an `IllegalStateException` that starts
+with `No application is running yet.` Use a static field to have the application in constructors and
+`@BeforeAll` methods.
+
+The table holds for JUnit's default lifecycle, a new test instance for every test method. With
+`@TestInstance(Lifecycle.PER_CLASS)` JUnit creates the instance before the `@BeforeAll` step, so a constructor
+cannot receive the parameters, and an extension in an instance field starts one application for the class.
 
 ```java
 class CounterTest {
@@ -197,11 +215,21 @@ class CounterTest {
 ```
 
 In both cases the application is stopped and the client is closed also when a test fails. If the application
-fails to start, it is closed and the failure is thrown on.
+fails to start, it is closed, so what had started is stopped, and the failure is thrown on. When the application
+is for the class, the class fails and none of its tests run.
+
+An application for a test is stopped by the extension after the test. An application for the class is closed by
+JUnit's extension store when the class is done. The store closes it only while the JUnit configuration parameter
+`junit.jupiter.extensions.store.close.autocloseable.enabled` is `true`, its default. Set to `false`, the
+application for the class is not stopped.
+
+Register one `StrideExtension` for a test class and its `@Nested` classes. Two would both resolve the parameter
+types below, and JUnit refuses a parameter that more than one resolver supports.
 
 ## Parameters a test can receive
 
-Test methods, constructors and lifecycle methods may declare parameters of these types:
+Test methods, constructors and lifecycle methods may declare parameters of these types. The declared type must
+be one of these exactly; a supertype such as `AutoCloseable` is not resolved.
 
 | Type | What the test gets |
 |---|---|
@@ -209,6 +237,9 @@ Test methods, constructors and lifecycle methods may declare parameters of these
 | `TestApplication` | The running application |
 | `StrideApplication` | The same object as `TestApplication`, by its lifecycle interface |
 | `TestUriResolver` | The same object as `TestApplication`, by the interface that builds URLs |
+
+With an extension built with
+`.configuration(() -> ApplicationConfiguration.builder().testDefaults().overrideProperty("application.alias", "configured"))`:
 
 ```java
 @Test
@@ -230,7 +261,8 @@ service. `getLocalPort()` is the port the server listens on.
 is resolved against the running application: `http://localhost:<port>/greetings/Ada`. The path includes the query
 string, if any. It is written without the context path: the request goes under the context path the application
 runs under, which is the root unless the test asks for another (see
-[Run under a context path](#run-under-a-context-path)).
+[Run under a context path](#run-under-a-context-path)). The URL is made with `java.net.URI.create`, so the path
+must already be encoded: a space or another character not allowed in a URI throws `IllegalArgumentException`.
 
 ```java
 client.get("/notes/7").expect200Ok();
@@ -245,7 +277,9 @@ body as UTF-8. `get`, `head`, `options`, `delete`, `post` and `put` each have a 
 
 ### Headers
 
-`get` and `options` take header names and values in turn after the path. A name may be repeated.
+`get` and `options` take header names and values in turn after the path. A name may be repeated. The JDK client
+checks them: an odd number of strings, or a name it reserves for itself such as `Host` or `Content-Length`, throws
+`IllegalArgumentException`.
 
 ```java
 client.get("/identity", "Authorization", "Bearer " + token).expect200Ok();
@@ -329,8 +363,8 @@ assertEquals("application/json", response.headers().firstValue("Content-Type").o
 
 ### JSON bodies
 
-`ResponseHelper` does not parse JSON. `body()` of a `get`, `post`, `put` or `delete` is the response text. Compare
-it as a string, as the sample test does, or parse it with the JSON library your application uses.
+`ResponseHelper` does not parse JSON. `body()` of a method that returns `ResponseHelper<String>` is the response
+text. Compare it as a string, as the sample test does, or parse it with the JSON library your application uses.
 
 ```java
 assertEquals("{\"message\":\"Hei, Ada!\"}", client.get("/greetings/Ada").expect200Ok().body());
@@ -432,9 +466,10 @@ context path of `/api`, `testURL("/ping")` ends in `/api/ping`. At the root noth
 `ApplicationConfiguration.builder().testDefaults()` is the configuration preset for tests. It reads, lowest first:
 
 1. the `META-INF/stride/defaults.properties` of every module on the class path;
-2. `application.properties` from the class path;
-3. `test_override.properties` from the class path;
-4. environment variables, then system properties, for declared keys.
+2. the services, filters, servlets and resources declared in code with the builders;
+3. `application.properties` from the class path;
+4. `test_override.properties` from the class path;
+5. environment variables, then system properties, for declared keys.
 
 It is `defaults()` with `test_override.properties` from the class path in place of `local_override.properties`
 from the working directory. Put `test_override.properties` in `src/test/resources` to give every test of a
@@ -459,10 +494,10 @@ test seldom needs it: `TestClient` resolves paths against the running applicatio
 
 | Method | Default | Meaning |
 |---|---|---|
-| `configuration(Supplier<ApplicationConfiguration.Builder>)` | `ApplicationConfiguration.builder().testDefaults()` | The configuration builder; called for every start |
-| `components(Supplier<Components>)` | `Components.none()` | Ready-made objects; called for every start |
-| `components(Function<ApplicationConfiguration, Components>)` | `Components.none()` | Ready-made objects wired from the configuration; called for every start |
-| `timeout(Duration)` | `TestClient.DEFAULT_TIMEOUT` | Timeout of the injected client; must be positive |
+| `configuration(Supplier<ApplicationConfiguration.Builder>)` | `ApplicationConfiguration.builder().testDefaults()` | The configuration builder; called for every start; not `null` |
+| `components(Supplier<Components>)` | `Components.none()` | Ready-made objects; called for every start; not `null` |
+| `components(Function<ApplicationConfiguration, Components>)` | `Components.none()` | Ready-made objects wired from the configuration; called for every start; not `null` |
+| `timeout(Duration)` | `TestClient.DEFAULT_TIMEOUT` | Timeout of the injected client; must be positive, not `null` |
 | `build()` | | The extension |
 
 `new StrideExtension()`, which `@ExtendWith` uses, is the builder with all defaults.
@@ -486,10 +521,10 @@ test seldom needs it: `TestClient` resolves paths against the running applicatio
 | `start()` | Starts the application, server and listener included |
 | `activate()` | Starts the application's services, not the server |
 | `proceedTo(int runLevel)` | Proceeds to a run level |
-| `stop()`, `close()` | Stops the application |
+| `stop()`, `close()` | Stops the application; a stopped application cannot be started again |
 | `isRunning()`, `isCompleted()` | The state of the lifecycle |
 | `getServiceLocator()` | The HK2 `ServiceLocator` of the application |
-| `getHost()` | The host the server listens on |
+| `getHost()` | The host the server listens on; `localhost` when no server is up |
 | `getLocalPort()` | The port the server listens on; `-1` when no server is up |
 | `getPort()` | The configured port of the listener, `0` unless the test set another; `-1` when no server is up |
 | `testURL(String uri)` | `http://<host>:<port><context path><uri>` |
