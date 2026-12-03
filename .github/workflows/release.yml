@@ -1,6 +1,6 @@
 name: Release
 
-# A release of a version whose tag v<version> exists (release:prepare made it; see docs/releasing.md), started on the
+# A release of a version whose tag v<version> exists (release:prepare made it; see RELEASING.md), started on the
 # owner's word, in two runs, so that no runner waits while Central publishes (10 to 60 minutes):
 #
 #   gh workflow run release.yml -f version=1.2.3                          # 1. Maven Central

@@ -57,7 +57,7 @@
         </pluginManagement>
 
         <plugins>
-            <!-- release:prepare only: release:perform is never used (see docs/releasing.md). Every module shares
+            <!-- release:prepare only: release:perform is never used (see RELEASING.md). Every module shares
                  one version. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

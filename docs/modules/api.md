@@ -1,3 +1,9 @@
+---
+title: Lifecycle and components (api)
+description: StrideApplication creates, starts and stops an application, Components hands it ready-made objects, and ApplicationInitializer plugs in the runtime.
+order: 2
+---
+
 # stride-application-api
 
 This module holds the contract an application programs against: `StrideApplication` (create, start and stop an
@@ -7,16 +13,25 @@ which depends on this module, so an application that depends on core already has
 directly only for code that should compile against the contract without the runtime, such as a library or a
 replacement runtime.
 
+## Maven dependency
+
 ```xml
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-api</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
 
 The module brings `stride-application-config` (see [config.md](config.md)), the Jakarta Servlet API, `hk2-api`,
-`slf4j-api` and `jul-to-slf4j`. Its Java module name is `stride.application.api`. It exports two packages:
+`slf4j-api` and `jul-to-slf4j`. Through them come `dynamic-configuration` and Jackson (`jackson-databind`,
+`jackson-core`, `jackson-annotations`) from the config module, and `jakarta.inject-api`, `hk2-utils`,
+`jakarta.annotation-api` and `aopalliance-repackaged` from `hk2-api`.
+
+Its Java module name is `stride.application.api`. It requires `stride.application.config` and `jakarta.servlet`
+transitively, so a module that requires the API reads them too. It does not require `org.glassfish.hk2.api`
+transitively, although `getServiceLocator()` returns an HK2 type: a named module that calls it adds
+`requires org.glassfish.hk2.api;`. The module exports two packages:
 
 | Package | Contents |
 |---|---|
@@ -66,6 +81,10 @@ message `No Stride runtime on the class path: add stride-application-core, or an
 io.descoped.stride.application.spi.ApplicationInitializer`. With more than one it throws an
 `IllegalStateException` that names them. See [Provide a runtime](#provide-a-runtime-applicationinitializer).
 
+The runtime can refuse the configuration in `create` too. With `stride-application-core`, a class named in
+`services.<name>.config.class` that declares its own scope or is an HK2 `@Service` makes `create` throw an
+`IllegalStateException` that names the service and the class.
+
 ## Stop an application
 
 `stop()` and `close()` do the same thing. `StrideApplication` is `AutoCloseable`, so an application that should
@@ -81,15 +100,19 @@ try (StrideApplication application = StrideApplication.create(configuration, com
 Stopping takes the application down through the run levels to 0 and then shuts down its service locator. The
 server stops accepting requests, and requests that are running get `services.jetty.server.config.stopTimeout`
 (default `PT30S`) to finish; [core.md](core.md) describes the shutdown in detail. Calling `stop()` or `close()`
-again does nothing.
+again does nothing. `close()` declares no checked exception, so try-with-resources needs no `catch`.
 
 A stopped application cannot be started again. Create a new one. After `stop()`, the methods `activate()`,
 `start()` and `proceedTo(..)` with a level above 0 throw an `IllegalStateException` with the message
 `The application is stopped and cannot be started again; create a new one`. The address is gone:
 `getHost()` returns `localhost`, and `getPort()` and `getLocalPort()` return `-1`.
 
-A failure while starting is thrown from `start()` as a `RuntimeException`. Call `close()` then too, so that
-whatever did start is stopped; try-with-resources does it for you.
+This holds also for an application that was never started: `stop()` or `close()` on it shuts its service locator
+down, and it cannot be started afterwards. `proceedTo(0)` is different, see [Start in steps](#start-in-steps).
+
+A failure while starting is thrown from `start()` as a `RuntimeException`. The exception that caused it may be
+wrapped, so look through the chain of causes for its message. Call `close()` then too, so that whatever did start
+is stopped; try-with-resources does it for you.
 
 ## Start in steps
 
@@ -107,6 +130,9 @@ the HTTP listener starts at 11.
 `proceedTo` has two special cases. A level of 0 or less on an application that is above level 0 is the same as
 `stop()`; on an application that has not started it does nothing, and the application can still be started. The
 highest run level is the same as `start()`.
+
+Each of these methods returns when the run level is reached. The services of one run level may start at the same
+time, each on its own virtual thread; [core.md](core.md) describes the threads and the keys that bound them.
 
 Use `activate()` when something must happen after your services are up and before the first request can arrive:
 
@@ -164,7 +190,9 @@ StrideApplication application = StrideApplication.create(configuration, componen
 Three rules apply to everything in `Components`:
 
 - **Stride never creates or closes these objects.** Their lifecycle belongs to the application. If an object
-  holds a connection or a thread, close it yourself after `application.close()`.
+  holds a connection or a thread, close it yourself after `application.close()`. One exception follows from the
+  Servlet API: Jetty, as the servlet container, calls `init(..)` on a filter or servlet instance when the server
+  starts and `destroy()` when it stops.
 - **An object handed in is always registered.** Code decides which components exist; configuration cannot remove
   one. If you want a switch, read your own configuration and leave the object out.
 - **`Components` is immutable.** `build()` copies what the builder holds. `Components.none()` is the empty set,
@@ -236,9 +264,11 @@ variable and system property, even for settings the builder did not set:
 |---|---|---|
 | `filters.<name>.config.order` | Position in the chain | `1000` |
 | `filters.<name>.config.pathSpec` | The paths the filter applies to | `/*` |
-| `filters.<name>.config.dispatches.<n>` | Dispatcher types | `REQUEST` |
+| `filters.<name>.config.dispatches.0` | Dispatcher type | `REQUEST` |
 
-For example `-Dfilters.audit.config.order=50` moves the filter above ahead of CORS.
+For example `-Dfilters.audit.config.order=50` moves the filter above ahead of CORS. Only the first dispatcher
+type is implied. To add more from outside, declare them: call `dispatches(..)` on the builder, or declare
+`filters.<name>.config.dispatches.1` and further in a defaults file.
 
 `filters.<name>.enabled=false` does not remove a filter instance. Stride registers it and logs a warning.
 The same holds for a servlet instance and `servlets.<name>.enabled=false`.
@@ -258,7 +288,8 @@ Filters run in ascending order, then by name. This is the only ordering rule.
 
 Set `filters.<name>.config.order` to place yours. The CORS filter answers a preflight request itself, so a filter
 after it never sees that request; give a filter an order below 100 if it must. An order that is not a whole
-number fails at startup with a message naming the key.
+number fails at startup: `start()` throws, and its causes carry the message
+`filters.<name>.config.order must be a whole number, but is '<value>'`.
 
 ### Declare a servlet
 
@@ -280,7 +311,7 @@ ApplicationConfiguration configuration = ApplicationConfiguration.builder()
         .build();
 ```
 
-A servlet instance without a path stops the start with the message
+A servlet instance without a path fails at startup: `start()` throws, and its causes carry the message
 `Servlet 'hello' has no path: set servlets.hello.config.pathSpec`.
 
 Unlike a filter, a servlet gets no implied settings from its builder: `servlets.<name>.config.pathSpec` can be
@@ -345,8 +376,8 @@ ApplicationConfiguration configuration = ApplicationConfiguration.builder()
 
 The two ways can be mixed in one application. When a filter or servlet has both a class in the configuration and
 an instance of the same name in `Components`, the instance is used and the class is not created. A filter entry
-that is enabled and has neither a class nor an instance stops the start, with a message naming
-`filters.<name>.config.class`.
+that is enabled and has neither a class nor an instance fails at startup with the message
+`Filter '<name>' is enabled but has neither filters.<name>.config.class nor an instance in Components`.
 
 The builders and the keys behind them are described in [config.md](config.md); how Stride creates and injects the
 classes is described in [core.md](core.md).
@@ -363,21 +394,23 @@ Prices prices = application.getServiceLocator().getService(Prices.class);
 ```
 
 Look services up after the application has been activated or started. The instances from `Components` and the
-services named in the configuration are added to the locator at the first `activate()`, `proceedTo(..)` or
-`start()`.
+services named in the configuration are added to the locator at the first `activate()`, `proceedTo(..)` above 0
+or `start()`. After the application is stopped, the locator is shut down.
 
 ## Logging
 
 Stride logs through SLF4J and ships no backend; add the one you use. `Logging.init()` routes `java.util.logging`
 to SLF4J: it resets the `java.util.logging` configuration, removes the handlers of the root logger and installs
 the `jul-to-slf4j` bridge. This happens once, when the `Logging` class is loaded. The runtime in
-`stride-application-core` calls `Logging.init()` when its application class is loaded, so you do not call it
-yourself. Calling it again has no effect.
+`stride-application-core` calls `Logging.init()` when its application class is loaded, which is during the first
+`StrideApplication.create`, so you do not call it yourself. Calling it again has no effect. Handlers and levels
+the application set on `java.util.logging` before that are reset.
 
 ## Provide a runtime: `ApplicationInitializer`
 
-`StrideApplication.create` does not know the runtime. It finds one with `java.util.ServiceLoader`, through this
-interface:
+`StrideApplication.create` does not know the runtime. It finds one with
+`ServiceLoader.load(ApplicationInitializer.class)`, which searches with the calling thread's context class loader,
+through this interface:
 
 ```java
 package io.descoped.stride.application.spi;
@@ -404,12 +437,15 @@ the two ways `ServiceLoader` supports:
   provides io.descoped.stride.application.spi.ApplicationInitializer with com.example.MyInitializer;
   ```
 
-Exactly one implementation must be on the class path. `create` throws an `IllegalStateException` otherwise:
+Exactly one implementation must be visible to `ServiceLoader`. `create` throws an `IllegalStateException`
+otherwise:
 
 - with none: `No Stride runtime on the class path: add stride-application-core, or another provider of
   io.descoped.stride.application.spi.ApplicationInitializer`;
 - with several: `More than one Stride runtime on the class path, and only one can create the application:`
   followed by their class names, sorted and separated by commas. None of them is created.
+
+When there is exactly one, it is instantiated for each call to `create`, and its `initialize` is called once.
 
 A replacement runtime therefore goes on a class path without `stride-application-core`.
 
@@ -428,13 +464,13 @@ Package `io.descoped.stride.application.api`. Extends `AutoCloseable`.
 | `void proceedTo(int runLevel)` | Proceed to a run level. 0 or less stops, or does nothing before the first start; the highest level starts. |
 | `void start()` | Proceed to the highest run level. |
 | `void stop()` | Proceed to run level 0 and shut down. |
-| `void close()` | Same as `stop()`. |
+| `void close()` | Same as `stop()`. Declares no checked exception. |
 | `boolean isRunning()` | Started, at any run level, and not stopped. |
 | `boolean isCompleted()` | Stopped. |
 | `String getHost()` | The configured host of the listener; `localhost` before the server is assembled and after the application is stopped. |
 | `int getPort()` | The configured port of the listener; `-1` before the server is assembled and after the application is stopped. |
 | `int getLocalPort()` | The bound port of the listener; `-1` before the server is assembled and after the application is stopped. |
-| `ServiceLocator getServiceLocator()` | The application's HK2 service locator. |
+| `ServiceLocator getServiceLocator()` | The application's HK2 service locator; shut down after the application is stopped. |
 
 ### `Components`
 
@@ -459,9 +495,9 @@ Package `io.descoped.stride.application.api`. Final and immutable.
 | Method | Description | Rejects |
 |---|---|---|
 | `resource(Object instance)` | A JAX-RS resource, provider or feature. | `null` |
-| `filter(String name, Filter filter)` | A servlet filter known by `name`. | `null`; a name used twice |
-| `servlet(String name, Servlet servlet)` | A servlet known by `name`. | `null`; a name used twice |
-| `service(Class<T> contract, T instance)` | An instance injectable as `contract`. | `null` |
+| `filter(String name, Filter filter)` | A servlet filter known by `name`. | `null` name or filter; a name used twice |
+| `servlet(String name, Servlet servlet)` | A servlet known by `name`. | `null` name or servlet; a name used twice |
+| `service(Class<T> contract, T instance)` | An instance injectable as `contract`. | `null` contract or instance |
 | `service(Class<T> contract, String name, T instance)` | As above, qualified by `name`. | `null` contract or instance |
 | `build()` | The immutable `Components`. | |
 
@@ -488,8 +524,8 @@ A `null` argument throws `NullPointerException`; a name used twice throws `Illeg
 | `filters.security.config.order` | `200` | security ([security.md](security.md)) |
 
 `filters.<name>.config.*` and `servlets.<name>.config.pathSpec` for your own components have no entry in a
-defaults file. The filter keys exist once you declare the filter with `Filter.builder(name)`; the servlet key
-exists once `Servlet.builder(name).pathSpec(..)` sets it. Either can also be declared in your own
+defaults file. The filter keys `pathSpec`, `order` and `dispatches.0` exist once you declare the filter with
+`Filter.builder(name)`; the servlet key exists once `Servlet.builder(name).pathSpec(..)` sets it. Either can also be declared in your own
 `META-INF/stride/defaults.properties`.
 
 ## See also

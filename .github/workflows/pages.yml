@@ -1,0 +1,82 @@
+name: Documentation site
+
+# Builds the site (site/, a krantho static site: a landing page, and the markdown files in docs/ as the documentation)
+# and publishes it to GitHub Pages when either changes on master. Nothing of the Maven build runs here. Pages is set to
+# publish from GitHub Actions, on the custom domain stride.descoped.io.
+#
+# On a pull request it builds the site and checks its links without publishing: the check that Renovate's automerge
+# of the site's npm updates waits for.
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/**'
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'docs/**'
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+# One deployment at a time, and one that has started always finishes; a pull request's build is replaced by its next
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The whole history: each page is dated by its file's last commit
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+        with:
+          package_json_file: site/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
+      # Where Pages serves the site (https://stride.descoped.io, the custom domain), which every page's canonical
+      # link, the sitemap and robots.txt name; on the domain's root, so the pages have no path before them. A pull
+      # request, which does not publish, builds for the same domain.
+      - run: KRANTHO_SITE_BASE_URL="https://${BASE_URL#*://}" pnpm run build
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url || 'https://stride.descoped.io' }}
+      # A link to a page, a heading or a file of the repository that does not exist fails the deploy
+      - run: pnpm run check-links
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: site/out
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

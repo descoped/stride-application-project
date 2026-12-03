@@ -1,4 +1,10 @@
-# Security: JWT bearer authentication
+---
+title: Authentication (security)
+description: Make a Stride application an OAuth 2.1 resource server that validates JWT bearer access tokens.
+order: 5
+---
+
+# Authentication
 
 `stride-application-security` makes an application an OAuth 2.1 resource server: a server that accepts requests
 carrying an access token issued by an authorization server. The module accepts JWT access tokens sent as bearer
@@ -8,15 +14,22 @@ when the application must reject requests that carry no valid token. It is optio
 The module does not issue tokens, log users in or manage sessions. It only validates the tokens that another
 server issued.
 
-## Dependency
+## Maven dependency
 
 ```xml
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-security</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
+
+The module depends on `stride-application-config`, not on core. The application depends on
+`stride-application-core` as well: core runs the server and creates the filter.
+
+The one library the module adds is `nimbus-jose-jwt` 10.11. It is a single jar: the code it uses from other
+libraries is packed inside it, and its other dependencies are optional. The module also declares `jackson-databind`,
+`jakarta.servlet-api` and `jakarta.inject-api`, which a Stride application already has through config and core.
 
 An application with a module descriptor adds `requires stride.application.security;`. The classes are in the
 package `io.descoped.stride.application.security`.
@@ -86,12 +99,18 @@ The keys are then fetched from `jwks_uri` before the application accepts request
 request needs no call to the authorization server. Facts worth knowing when operating the application:
 
 - Requests to the authorization server have a 2 second connect timeout and a 3 second read timeout, read at most
-  1 MB, and do not follow redirects.
-- The keys are cached for 5 minutes. A token signed with a key id that is not in the cache makes the module fetch
-  the keys again, at most once every 30 seconds. This is how a key rotation at the authorization server is picked
-  up.
+  1 MiB (1,048,576 bytes), and do not follow redirects. A failed request is not retried.
+- The keys are cached for 5 minutes. A token whose key is not in the cache makes the module fetch the keys again.
+  This is how a key rotation at the authorization server is picked up.
+- Fetches from `jwks_uri` are rate limited to two in each 30 second period, whatever the tokens ask for. The fetch
+  at startup counts.
+- After startup a fetch runs on the thread of the request that needs it. Other requests that need the keys at the
+  same time wait for it, at most 5 seconds.
 - If no usable metadata is found, the keys cannot be fetched, or the issuer publishes no public keys, the
   application does not start. See [Startup errors](#startup-errors).
+- After startup, a token whose keys cannot be had (the fetch fails, the limit above is reached, or the wait runs
+  out) is answered with 401 `invalid_token`, as for any other invalid token. Stale keys are not used once the
+  cache has expired.
 
 ## What a valid token is
 
@@ -117,11 +136,12 @@ The token must be a signed JWT. All of the following must hold:
 `security.token-type` has two values.
 
 - `at+jwt` (default). The tokens follow the JWT profile for OAuth 2.0 access tokens, RFC 9068. The `typ` header must
-  be `at+jwt` or `application/at+jwt`; any other value is rejected (RFC 9068 section 4). This is also what keeps an
-  OpenID Connect ID token from being accepted as an access token. The token must carry all of `iss`, `exp`, `aud`,
-  `sub`, `client_id`, `iat` and `jti` (RFC 9068 section 2.2).
-- `JWT`. For an authorization server that does not follow the profile. The `typ` header must be `JWT`; a token
-  without a `typ` header is rejected. The token must carry `iss`, `exp`, `aud`, `sub` and `iat`; `client_id` and
+  be `at+jwt` or `application/at+jwt`, in any letter case; any other value, and a missing `typ`, is rejected
+  (RFC 9068 section 4). This is also what keeps an OpenID Connect ID token from being accepted as an access token
+  (RFC 9068 section 5). The token must carry all of `iss`, `exp`, `aud`, `sub`, `client_id`, `iat` and `jti`
+  (RFC 9068 section 2.2).
+- `JWT`. For an authorization server that does not follow the profile. The `typ` header must be `JWT`, in any
+  letter case; a token without a `typ` header is rejected. The token must carry `iss`, `exp`, `aud`, `sub` and `iat`; `client_id` and
   `jti` are not required. With this setting nothing but the audience tells an access token from an ID token, so
   choose `security.audiences` with care.
 
@@ -235,7 +255,8 @@ How it is served (RFC 9728 sections 3.1 and 3.2):
 - No token is needed. `GET` answers 200 with `Content-Type: application/json`. `HEAD` answers the same without a
   body. Any other method answers 405 with `Allow: GET, HEAD`.
 - Only the exact location is open. Other paths under `/.well-known/` need a token like any other path. If the
-  identifier has a query, the request must carry the same query string.
+  identifier has a query, the request must carry the same query string; if it has none, a request with a query
+  string needs a token.
 - The path is inside the application's context path. The URL named in a challenge is built from the identifier
   only and does not contain the context path, so with a context path other than `/` a proxy must route the
   well-known URL to the application.
@@ -301,8 +322,9 @@ In a servlet or a servlet filter that runs after authentication, the same values
 `HttpServletRequest`: `getUserPrincipal()`, `getRemoteUser()` (the subject), `getAuthType()` (`Bearer`) and
 `isUserInRole(role)`.
 
-If the application also uses [openapi.md](openapi.md), the OpenAPI document declares the bearer scheme when a
-filter named `security` is in force.
+If the application also uses [`stride-application-openapi`](openapi.md), the OpenAPI document declares the bearer
+scheme when a filter named `security` is in force. The operations behind `security.public-paths` can be marked as open in that
+document; the mark does not open a path.
 
 ## Hand in the filter yourself
 
@@ -328,12 +350,17 @@ Components components = Components.builder()
 StrideApplication.create(configuration, components).start();
 ```
 
+- `new BearerAuthenticationFilter(configuration)` does both steps in one: it reads the `security.*` keys and
+  discovers the issuer's keys, as for the filter Stride creates. It throws `IOException` when the metadata or keys
+  cannot be read.
 - `SecurityConfiguration.from(configuration)` reads the `security.*` keys. The record can also be created with its
   constructor, without any configuration keys. Its components are, in order: `enabled`, `issuer`, `audiences`,
   `algorithms`, `tokenType`, `publicPaths`, `requiredScopes`, `scopeClaim`, `rolesClaim`, `realm`,
   `clockSkewSeconds`, `resource`. A second constructor leaves out `resource`, for an application that publishes no
-  protected resource metadata.
-- `JwtTokenVerifier.discover(settings)` throws `IOException` when the issuer's metadata or keys cannot be read.
+  protected resource metadata; a `null` resource is read as empty. The sets are copied, so the record is
+  immutable.
+- `JwtTokenVerifier.discover(settings)` throws `IOException` when the issuer's metadata or keys cannot be read. It
+  fetches the metadata and the keys at once, on the calling thread.
 - The instance uses the path, order and dispatcher types of `filters.security.*`, so it also runs at order 200.
 - An instance that is handed in is always registered, whatever `filters.security.enabled` says, and takes the
   place of the filter Stride would create. Stride logs a warning when the configuration has the filter disabled.
@@ -381,8 +408,10 @@ an invalid one it throws a Nimbus exception: `ExpiredJWTException` for an expire
 
 ## Startup errors
 
-The settings are validated when the filter is created, before the server listens. A wrong value stops the
-application: `start()` throws and no port is opened. Validation happens only when `security.enabled` is true.
+Stride creates the filter while it assembles the web server (run level 10), before the server listens (run level
+11). The settings are validated and the issuer's keys are fetched then. A wrong value or an unreachable
+issuer stops the application: `start()` throws a `RuntimeException` with the message below in its chain of causes,
+and no port is opened. Validation happens only when `security.enabled` is true.
 
 | Message | Cause |
 |---|---|
@@ -399,7 +428,7 @@ application: `start()` throws and no port is opened. Validation happens only whe
 | `security.realm is required and cannot contain a quote, a backslash or characters outside printable ASCII` | The realm is empty or cannot be quoted in a challenge. |
 | `security.resource is not a URL: '<value>'` | The resource identifier cannot be parsed as a URL. |
 | `security.resource must be an absolute https URL without credentials or fragment: '<value>'` | The identifier is not https, is relative, has credentials or a fragment, or holds a character that cannot be quoted in a challenge, such as a space. |
-| `No usable authorization server metadata for issuer <issuer>` | Neither metadata location gave a document whose `issuer` is identical to `security.issuer` and whose `jwks_uri` is a valid https URL. |
+| `No usable authorization server metadata for issuer <issuer>` | Neither metadata location gave a document whose `issuer` is identical to `security.issuer` and whose `jwks_uri` is a valid https URL. The reason for each location is attached as a suppressed exception. |
 | `Could not read the signing keys of issuer <issuer> from <jwks_uri>` | The keys could not be fetched from `jwks_uri`, or the key set there has no public signing keys. The cause then reads `The key set at <jwks_uri> has no public signing keys`. |
 | `security.enabled is false, so the security settings are not validated and cannot be used to authenticate: set security.enabled=true, or leave the security filter out (filters.security.enabled=false)` | The filter was created from the configuration with `filters.security.enabled=true` while `security.enabled` is false, or the application built a verifier or a filter from settings that are not enabled. |
 
@@ -533,7 +562,8 @@ Stride does not create a filter that would look for the issuer.
 
 When the token does not matter to the test, hand in a small filter of your own under the name `security`. It
 sets the principal the way `BearerAuthenticationFilter` does. This tests the resources and `@RolesAllowed`, not
-the token validation.
+the token validation. Authentication is off in this configuration, so Stride logs the warning for a filter handed
+in while `filters.security.enabled` is false, and registers it.
 
 ```java
 import io.descoped.stride.application.api.Components;
@@ -663,8 +693,8 @@ All are in `io.descoped.stride.application.security`.
 
 | Class | Use |
 |---|---|
-| `BearerAuthenticationFilter` | The servlet filter. Created by Stride from the configuration, or by the application with `new BearerAuthenticationFilter(settings, verifier)`. |
-| `SecurityConfiguration` | Record with the validated settings. `SecurityConfiguration.from(configuration)` reads the `security.*` keys. `SecurityConfiguration.ACCESS_TOKEN_TYPE` is `at+jwt`. |
+| `BearerAuthenticationFilter` | The servlet filter. Created by Stride from the configuration, or by the application with `new BearerAuthenticationFilter(configuration)` or `new BearerAuthenticationFilter(settings, verifier)`. `destroy()` closes the verifier. |
+| `SecurityConfiguration` | Record with the validated settings. `SecurityConfiguration.from(configuration)` reads the `security.*` keys. `SecurityConfiguration.ACCESS_TOKEN_TYPE` is `at+jwt`. `SecurityConfiguration.requireHttps(value)` returns the value as a `URI` when it is an absolute https URL without credentials, query or fragment, and throws `IllegalArgumentException` otherwise; the module checks the issuer and `jwks_uri` with it. |
 | `JwtTokenVerifier` | Validates tokens. `JwtTokenVerifier.discover(settings)` creates one from the issuer's metadata; `JwtTokenVerifier.withKeys(settings, keys)` creates one with keys the application supplies; `verify(token)` returns a `TokenPrincipal`; `close()` releases the key source. |
 | `TokenPrincipal` | Record and `java.security.Principal`: `subject()`, `scopes()`, `roles()`. `getName()` is the subject. |
 

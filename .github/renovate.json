@@ -15,6 +15,31 @@
       "automerge": true
     },
     {
+      "description": "The documentation site's npm packages (site/): the site build and link check on the pull request (pages.yml) is the gate",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "site/**"
+      ],
+      "automerge": true,
+      "minimumReleaseAge": "1 day",
+      "internalChecksFilter": "strict"
+    },
+    {
+      "description": "pnpm refuses a package younger than a day (its minimumReleaseAge), except those in site/pnpm-workspace.yaml's minimumReleaseAgeExclude: Descoped's own krantho, used the day it comes out",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "site/**"
+      ],
+      "matchPackageNames": [
+        "@krantho/**"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "JDK versions in the workflows are deliberate: CI and `respond` build on the Java 25 baseline. They are changed by hand, never bumped.",
       "matchManagers": [
         "github-actions"

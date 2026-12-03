@@ -1,0 +1,7 @@
+packages:
+  - .
+# Nothing published less than a day ago is installed (1440 minutes); Renovate waits as long (.github/renovate.json)
+minimumReleaseAge: 1440
+# krantho is Descoped's own; its releases are used the day they come out
+minimumReleaseAgeExclude:
+  - '@krantho/*'

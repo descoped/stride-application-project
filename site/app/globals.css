@@ -1,0 +1,864 @@
+/* Tokens: type, space, shape and motion once; colour for light, then for dark. Components read tokens only. */
+:root {
+  --font-text: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-2xl: clamp(1.5rem, 1.25rem + 1vw, 1.9rem);
+  --text-4xl: clamp(2rem, 1.4rem + 2.6vw, 3.2rem);
+  --leading-tight: 1.15;
+  --leading-body: 1.65;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 2rem;
+  --space-8: 4rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --width-content: 90rem;
+  --width-prose: 46rem;
+  --gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
+  --header-height: 4rem;
+  --duration-fast: 150ms;
+
+  color-scheme: light;
+  --color-bg: #fafbf9;
+  --color-surface: #ffffff;
+  --color-sunken: #f1f3f2;
+  --color-text: #1b2228;
+  --color-text-muted: #4d5761;
+  --color-border: #dde1e4;
+  --color-accent: #13795b;
+  --color-accent-contrast: #ffffff;
+  --color-focus: #13795b;
+  --color-danger: #cf222e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-bg: #0f1417;
+    --color-surface: #161d21;
+    --color-sunken: #1b2328;
+    --color-text: #e7ecef;
+    --color-text-muted: #a3adb5;
+    --color-border: #2a343a;
+    --color-accent: #5fcfa4;
+    --color-accent-contrast: #0f1417;
+    --color-focus: #5fcfa4;
+    --color-danger: #ff7b72;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0f1417;
+  --color-surface: #161d21;
+  --color-sunken: #1b2328;
+  --color-text: #e7ecef;
+  --color-text-muted: #a3adb5;
+  --color-border: #2a343a;
+  --color-accent: #5fcfa4;
+  --color-accent-contrast: #0f1417;
+  --color-focus: #5fcfa4;
+  --color-danger: #ff7b72;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-height) + var(--space-4));
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--text-base) / var(--leading-body) var(--font-text);
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+#content:focus {
+  outline: none;
+}
+
+.skip {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  left: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  position: absolute;
+  top: -10rem;
+  z-index: 10;
+}
+
+.skip:focus {
+  top: var(--space-2);
+}
+
+/* The header: the logo, the site's two destinations, the theme and GitHub */
+.site-header {
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.site-header-inner {
+  align-items: center;
+  display: flex;
+  gap: var(--space-6);
+  height: var(--header-height);
+  margin: 0 auto;
+  max-width: var(--width-content);
+  padding: 0 var(--gutter);
+}
+
+.site-name {
+  color: var(--color-text);
+  display: flex;
+  text-decoration: none;
+}
+
+.logo {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+}
+
+.logo-mark {
+  display: block;
+  height: 1.6rem;
+  width: auto;
+}
+
+.logo-name {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.header-nav {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.header-nav a {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.header-nav a:hover {
+  color: var(--color-text);
+}
+
+.header-actions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.github,
+.icon-button,
+.menu-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: flex;
+  height: 2.5rem;
+  justify-content: center;
+  padding: 0;
+  width: 2.5rem;
+}
+
+.github:hover,
+.icon-button:hover,
+.menu-button:hover {
+  background: var(--color-sunken);
+  color: var(--color-text);
+}
+
+/* Shown on a narrow screen only */
+.menu-button {
+  display: none;
+}
+
+/* The landing page: every section is a row of one of three kinds, each balanced on its own centre line. No cards and
+   no frames: space parts the rows, colour is kept for what acts or answers. Below 80rem a row is one column, 46rem
+   at most.
+   - 40/60 (`row-wide`): text beside its code. At a window of 1280 px the right column is about 700 px, room for a
+     line of 78 characters of 14 px mono (658 px) in its block; a longer line wraps.
+   - 50/50 (`row-halves`): two sections of a pair.
+   - thirds (`row-thirds`): a heading and text over the width, then three columns; three from 56rem, two by two when
+     there are four (`row-quarters`).
+   The hero is one column of text above them. */
+.landing {
+  margin: 0 auto;
+  max-width: var(--width-content);
+  padding: 0 var(--gutter) var(--space-8);
+}
+
+.row {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 46rem);
+  padding: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) 0;
+}
+
+@media (min-width: 80rem) {
+  .row {
+    column-gap: 3rem;
+  }
+
+  .row-wide {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .row-halves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 56rem) {
+  .row-thirds {
+    column-gap: 3rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .row-thirds > .row-part {
+    grid-column: 1 / -1;
+  }
+
+  /* Four columns: two by two */
+  .row-thirds.row-quarters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.row h3 {
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-2);
+}
+
+.row h2 {
+  font-size: var(--text-2xl);
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+  margin: 0 0 var(--space-4);
+}
+
+.row .prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* Running text keeps a line of about 65 to 75 characters; code takes the whole column */
+.row-part > .prose {
+  max-width: 38rem;
+}
+
+
+.row-part .actions {
+  margin-top: var(--space-6);
+}
+
+/* Code on the landing page wraps where its column is too narrow, instead of scrolling: what is copied is the line as
+   it is written */
+.landing .code-block pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The code of a row, one block under the other */
+.row-side .code-block {
+  margin: 0 0 var(--space-4);
+}
+
+.row-side .code-block:last-child {
+  margin-bottom: 0;
+}
+
+.hero {
+  align-items: center;
+  padding-top: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+}
+
+/* The release the page is about, a line above the headline */
+.eyebrow {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0 0 var(--space-4);
+}
+
+.hero h1 {
+  font-size: var(--text-4xl);
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+  margin: 0 0 var(--space-4);
+}
+
+.subline {
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-6);
+  max-width: 44rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.button {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-weight: 600;
+  padding: var(--space-3) var(--space-6);
+  text-decoration: none;
+  transition: filter var(--duration-fast);
+}
+
+.button:hover {
+  background: var(--color-sunken);
+}
+
+.button.primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.button.primary:hover {
+  filter: brightness(1.08);
+}
+
+/* The documentation: sidebar, page, and the page's contents */
+.site-body {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  margin: 0 auto;
+  max-width: var(--width-content);
+}
+
+.sidebar {
+  align-self: start;
+  border-right: 1px solid var(--color-border);
+  max-height: calc(100vh - var(--header-height));
+  max-height: calc(100dvh - var(--header-height)); /* the visible height, with a phone's browser bars shown */
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-4) var(--space-6) var(--gutter);
+  position: sticky;
+  top: var(--header-height);
+}
+
+.sidebar h2,
+.toc h2 {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin: var(--space-6) 0 var(--space-2);
+  text-transform: uppercase;
+}
+
+.sidebar section:first-child h2 {
+  margin-top: 0;
+}
+
+.sidebar ul,
+.toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar li {
+  margin: 0.15rem 0;
+}
+
+.sidebar a {
+  color: var(--color-text);
+  display: block;
+  font-size: var(--text-sm);
+  padding: 0.15rem 0;
+  text-decoration: none;
+}
+
+.sidebar a[aria-current='page'] {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.sidebar a:hover,
+.toc a:hover {
+  color: var(--color-accent);
+}
+
+.site-body main {
+  min-width: 0;
+  padding: var(--space-6) var(--gutter) var(--space-8);
+}
+
+.doc-layout {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr) 14rem;
+}
+
+/* A page uses all the width between the sidebar and its contents */
+.doc {
+  min-width: 0;
+}
+
+.toc {
+  align-self: start;
+  font-size: var(--text-sm);
+  max-height: calc(100vh - var(--header-height) - var(--space-6));
+  max-height: calc(100dvh - var(--header-height) - var(--space-6));
+  overflow-y: auto;
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-6));
+}
+
+.toc h2 {
+  margin-top: 0;
+}
+
+.toc li {
+  margin: 0.3rem 0;
+}
+
+.toc .toc-3 {
+  padding-left: var(--space-3);
+}
+
+.toc a {
+  border-left: 2px solid transparent;
+  color: var(--color-text-muted);
+  display: block;
+  padding-left: var(--space-2);
+  text-decoration: none;
+}
+
+/* The heading in view (SectionHash) */
+.toc a[aria-current='location'] {
+  border-left-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+/* Text from markdown */
+.prose {
+  overflow-wrap: break-word;
+}
+
+.prose h1 {
+  font-size: var(--text-2xl);
+  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+  margin: 0 0 var(--space-4);
+}
+
+.prose h2 {
+  border-top: 1px solid var(--color-border);
+  font-size: 1.3rem;
+  line-height: 1.25;
+  margin: var(--space-8) 0 var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.prose h3 {
+  font-size: 1.075rem;
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+.prose h4 {
+  font-size: var(--text-base);
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  position: relative;
+}
+
+.prose .anchor {
+  color: var(--color-text-muted);
+  left: -1.1em;
+  opacity: 0;
+  position: absolute;
+  text-decoration: none;
+  transition: opacity var(--duration-fast);
+}
+
+.prose :is(h1, h2, h3, h4):hover .anchor {
+  opacity: 1;
+}
+
+.prose :not(pre) > code {
+  background: var(--color-sunken);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+  padding: 0.1em 0.3em;
+}
+
+.prose pre {
+  background: var(--color-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  padding: var(--space-4);
+}
+
+.prose pre code {
+  font-family: inherit;
+}
+
+/* A code block: a bar with its language and the copy button, then the code, coloured as GitHub colours it */
+.code-block {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  margin: var(--space-4) 0;
+  overflow: hidden;
+}
+
+.code-head {
+  align-items: center;
+  background: var(--color-sunken);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  min-height: 1.9rem;
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+
+.code-lang {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+.code-copy {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs);
+  padding: 0.15rem 0.5rem;
+}
+
+.code-copy:hover {
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.prose .code-block pre {
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+/* A long answer scrolls in an area of its own, so the text around it stays near; the copy button
+   still copies all of it */
+.prose .code-wrap pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.prose .code-answer pre {
+  max-height: 30rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .shiki,
+  :root:not([data-theme='light']) .shiki span {
+    color: var(--shiki-dark);
+  }
+}
+
+:root[data-theme='dark'] .shiki,
+:root[data-theme='dark'] .shiki span {
+  color: var(--shiki-dark);
+}
+
+.prose blockquote {
+  border-left: 3px solid var(--color-border);
+  color: var(--color-text-muted);
+  margin: var(--space-4) 0;
+  padding: 0 var(--space-4);
+}
+
+/* A table fits the text's width: its code wraps where it must. One that cannot fit scrolls, and a shadow at an edge
+   shows that more is there (the shadows scroll with the table, the covers that hide them at its ends do not). */
+.prose table {
+  background:
+    linear-gradient(to right, var(--color-bg) 30%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--color-bg) 30%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.18), transparent) left / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent) right / 0.75rem 100% no-repeat scroll;
+  border-collapse: collapse;
+  display: block;
+  font-size: var(--text-sm);
+  margin: var(--space-6) 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--color-border);
+  padding: 0.4rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  background: var(--color-sunken);
+}
+
+.prose td code,
+.prose th code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* A table's first column names things (a key, a kind, a type, an option): a name is read whole, and a signature or a
+   message made of names wraps between them only (`.word`, marked by lib/html.ts), so the other columns take the
+   width left */
+.prose td:first-child code,
+.prose th:first-child code {
+  overflow-wrap: normal;
+}
+
+.prose code .word {
+  white-space: nowrap;
+}
+
+/* On a phone a column of text keeps a width it can be read at, and a table that needs more scrolls sideways (with
+   the shadows above), rather than squeezing its text to a few words a line */
+@media (max-width: 40rem) {
+  .prose td:not(:first-child) {
+    min-width: 10rem;
+  }
+}
+
+.prose td {
+  min-width: 6rem;
+}
+
+.prose img {
+  height: auto;
+  max-width: 100%;
+}
+
+.pager {
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+}
+
+.pager a[rel='next'] {
+  margin-left: auto;
+  text-align: right;
+}
+
+.not-found {
+  margin: 0 auto;
+  max-width: var(--width-prose);
+  padding: var(--space-8) var(--gutter);
+}
+
+.lead {
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  justify-content: space-between;
+  margin: 0 auto;
+  max-width: var(--width-content);
+  padding: var(--space-6) var(--gutter);
+}
+
+.site-footer a {
+  color: var(--color-text);
+}
+
+/* Not wide enough for the page's contents beside it */
+@media (max-width: 72rem) {
+  .doc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toc {
+    display: none;
+  }
+}
+
+/* A phone or a narrow window: one column, the sidebar behind the menu button */
+@media (max-width: 48rem) {
+  .header-nav {
+    display: none;
+  }
+
+  .site-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Every page has the menu: in the documentation it shows the sidebar, elsewhere the header's links */
+  .menu-button {
+    display: flex;
+  }
+
+  /* Open, the header scrolls with the page: on a phone held sideways a sticky header with the links would leave
+     little height for the sidebar under it */
+  .menu-open .site-header {
+    position: static;
+  }
+
+  /* Open, the header's links wrap to a column of their own under the logo, above the sidebar if the page has one */
+  .menu-open .site-header-inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--header-height);
+  }
+
+  .menu-open .header-actions {
+    min-height: var(--header-height);
+  }
+
+  .menu-open .header-nav {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 0;
+    order: 3;
+    padding-bottom: var(--space-3);
+  }
+
+  .menu-open .header-nav a {
+    color: var(--color-text);
+    font-size: 1rem;
+    padding: 0.6rem 0;
+  }
+
+  .sidebar {
+    border-bottom: 1px solid var(--color-border);
+    border-right: none;
+    display: none;
+    max-height: none;
+    padding: var(--space-4) var(--gutter);
+    position: static;
+  }
+
+  .menu-open .sidebar {
+    display: block;
+  }
+
+  .sidebar a {
+    padding: 0.45rem 0;
+  }
+
+  .prose .anchor {
+    display: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .logo-name {
+    font-size: 0.95rem;
+  }
+}
+
+/* The smallest phones (320 px, and larger ones zoomed): the gaps between the logo, the name and the three buttons
+   close up, and the buttons take 36 px, still a comfortable target */
+@media (max-width: 22.5rem) {
+  .site-header-inner {
+    gap: var(--space-2);
+  }
+
+  .logo {
+    gap: var(--space-2);
+  }
+
+  .header-actions {
+    gap: 0;
+  }
+
+  .github,
+  .icon-button,
+  .menu-button {
+    height: 2.25rem;
+    width: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

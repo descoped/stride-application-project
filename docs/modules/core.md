@@ -1,4 +1,10 @@
-# stride-application-core
+---
+title: Runtime (core)
+description: The Stride runtime. Jetty 12.1 with HTTP/2, Jersey 4 REST resources, and HK2 run levels that start and stop services in order.
+order: 1
+---
+
+# Runtime: stride-application-core
 
 `stride-application-core` is the runtime of a Stride application. It starts an HTTP server (Jetty 12.1, EE11, with
 HTTP/2), serves REST resources (Jersey 4, JSON through Jackson), and starts and stops services in a fixed order
@@ -11,11 +17,24 @@ HTTP/2), serves REST resources (Jersey 4, JSON through Jackson), and starts and 
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-core</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 </dependency>
 ```
 
 Core logs through SLF4J and ships no logging backend. Add the one you use, for example `slf4j-simple` or Logback.
+
+Its direct dependencies, besides the API and configuration modules:
+
+| Group | Artifacts |
+|---|---|
+| Jetty 12.1 | `jetty-server`, `jetty-http2-server`, `jetty-ee11-servlet` |
+| Jersey 4 | `jersey-container-servlet`, `jersey-hk2`, `jersey-media-json-jackson` (runtime scope) |
+| HK2 4 | `hk2-api`, `hk2-locator`, `hk2-extras`, `hk2-runlevel` |
+| Jakarta APIs | `jakarta.servlet-api`, `jakarta.annotation-api` |
+| Logging | `slf4j-api`, `jul-to-slf4j` |
+
+The configuration module adds `dynamic-configuration` and `jackson-databind`. `mvn dependency:tree` on your own
+project shows every jar.
 
 ## Start an application
 
@@ -46,7 +65,8 @@ public static void main(String[] args) {
 - `Components` holds the ready-made objects the application hands in. See [api.md](api.md).
 - `StrideApplication.create(..)` finds core through the Java `ServiceLoader`. Nothing listens yet.
   `create(configuration)` is the same without `Components`, and `create()` also builds the configuration with
-  `defaults()`.
+  `defaults()`. With no runtime on the class path, or more than one, `create` throws an `IllegalStateException`
+  that says so.
 - `start()` starts every service, assembles the web server and opens the listener. It returns when the
   application accepts requests.
 - `getHost()` and `getLocalPort()` tell where it listens. The default port is `0`: the operating system picks a
@@ -78,7 +98,8 @@ stops them in the opposite order.
 The constant `RunLevelConstants.WEB_SERVER_RUN_LEVEL` (package `io.descoped.stride.application.server`) is 10.
 
 Services of one run level start at the same time, each on its own virtual thread.
-`services.hk2.threadcount` (default `20`) bounds how many start at once.
+`services.hk2.threadcount` (default `20`) bounds how many start at once. A service that fails to start makes
+`start()` throw; see [Start an application](#start-an-application).
 
 `StrideApplication` moves through the levels:
 
@@ -159,7 +180,11 @@ Rules for such a class:
 - To be told when the application stops, implement `org.glassfish.hk2.api.PreDestroy`.
 
 The builder writes the keys `services.<name>.enabled`, `services.<name>.config.class` and
-`services.<name>.config.runLevel`.
+`services.<name>.config.runLevel`. `Service.builder(PriceReader.class)` declares the same service named after the
+fully qualified class name.
+
+Stride binds such a class under its own class only, not under the interfaces it implements. To inject it by an
+interface, create it yourself and hand it in with `Components.service(contract, instance)`.
 
 ### Let HK2 discover a `@Service`
 
@@ -266,6 +291,7 @@ HK2 topic events are enabled. One service publishes on a `Topic`, another receiv
 import org.glassfish.hk2.api.messaging.MessageReceiver;
 import org.glassfish.hk2.api.messaging.SubscribeTo;
 import org.glassfish.hk2.api.messaging.Topic;
+import org.jvnet.hk2.annotations.Service;
 
 public record OrderPlaced(String order) {
 }
@@ -337,6 +363,8 @@ Components components = Components.builder()
         .build();
 ```
 
+With the port set to 8080, as the sample application sets it:
+
 ```
 $ curl http://localhost:8080/greetings/world
 {"message":"Hello, world!"}
@@ -377,8 +405,9 @@ public class InjectedResource {
 ### A class with constructor arguments
 
 A resource class can be named together with its constructor arguments. Each argument is a service, looked up by
-type and name. Stride calls the constructor that takes exactly those types. The class needs no injection
-annotations.
+type and name: an instance handed in with `Components.service(type, name, instance)`, a `@Named` service, or one a
+[servlet context initializer](#prepare-the-servlet-context) added. Stride calls the constructor whose parameter
+types are exactly those types, in the order of the arguments. The class needs no injection annotations.
 
 ```java
 import io.descoped.stride.application.config.Args;
@@ -413,9 +442,13 @@ The application does not start when:
 
 ### What core sets up in Jersey
 
-- `@RolesAllowed` is enforced: core registers Jersey's `RolesAllowedDynamicFeature`. Who the caller is comes
-  from the request. See [security.md](security.md).
+- `@RolesAllowed`, `@PermitAll` and `@DenyAll` are enforced: core registers Jersey's
+  `RolesAllowedDynamicFeature`. The roles are checked against the request's `SecurityContext`, and a caller
+  without the role gets 403. Core does not authenticate anyone; see [security.md](security.md).
 - JSON is read and written with the injectable `ObjectMapper`. See [Use the ObjectMapper](#use-the-objectmapper).
+- A resource method may return a `CompletionStage`. Core sets Jersey's
+  `ServerProperties.UNWRAP_COMPLETION_STAGE_IN_WRITER_ENABLE`, so the body is written by the writer for the type
+  the stage completes with.
 - The WADL description is switched off.
 - `services.jersey.server.config.mediaTypes.<suffix>` maps a path suffix to a media type. Core hands the mappings
   to Jersey as `ServerProperties.MEDIA_TYPE_MAPPINGS`. The defaults are in the
@@ -441,7 +474,8 @@ ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builde
         .servlets(Servlets.builder().servlet(Servlet.builder("hello").pathSpec("/hello")));
 ```
 
-An instance is always registered. `servlets.<name>.enabled=false` does not remove it; Stride logs a warning.
+An instance is always registered. `servlets.<name>.enabled=false` does not remove it; Stride logs a warning. Two
+instances cannot have the same name: `Components.Builder.servlet` throws `IllegalArgumentException`.
 
 Or name the class and let Stride create it through HK2:
 
@@ -487,9 +521,11 @@ public class StockServlet extends HttpServlet {
 }
 ```
 
-`bind(attribute, serviceName)` takes the name the service has in the configuration. A name that is not a service
-with a class in the configuration binds nothing and is not reported: instances from `Components` and discovered
-`@Service` classes cannot be bound this way. Require the attribute to catch a wrong name.
+`bind(attribute, serviceName)` takes the name the service has in the configuration. `bind(attribute, Stock.class)`
+takes the fully qualified class name as that name, which matches a service declared with
+`Service.builder(Stock.class)`. A name that is not a service with a class in the configuration binds nothing and
+is not reported: instances from `Components` and discovered `@Service` classes cannot be bound this way. Require
+the attribute to catch a wrong name.
 
 A servlet's `validate` checks both kinds of requirement, once the servlet's bindings are set:
 
@@ -602,6 +638,13 @@ Set `filters.<name>.config.order`, or `.order(n)` on the builder, to place yours
 request, including those CORS answers itself, needs an order below 100. An order that is not a whole number
 stops the application from starting.
 
+### A Jetty security handler
+
+When a service of the type `org.eclipse.jetty.security.SecurityHandler` is offered, for example with
+`Components.service(SecurityHandler.class, handler)`, core places it around the servlet context, so it sees every
+request before the filters do. Without one there is none. The JWT authentication of
+[stride-application-security](security.md) is a filter and does not use this.
+
 ## Configure CORS
 
 Core registers the CORS filter `ApplicationCORSServletFilter` under the name `cors`, on `/*`, at order 100. It is
@@ -612,9 +655,11 @@ on by default and allows every origin.
 | No `Origin` header | Passed on unchanged. It is not a CORS request. |
 | `Origin` that is not allowed | 403 with an empty body. The request does not reach the application. |
 | `Origin` that is allowed | Passed on, with `Access-Control-Allow-Origin` and `Vary: Origin`. |
-| Preflight: `OPTIONS` with `Access-Control-Request-Method` | 204 with the allowed methods, headers and max age. 403 when the requested method or a requested header is not allowed. Later filters and the application do not see it. |
+| Preflight from an allowed origin: `OPTIONS` with `Access-Control-Request-Method` | 204 with the allowed methods, headers and max age. 403 when the requested method or a requested header is not allowed. Later filters and the application do not see it. |
 
-`Access-Control-Allow-Origin` is `*` when every origin is allowed, otherwise the origin of the request.
+`Access-Control-Allow-Origin` is `*` when every origin is allowed, otherwise the origin of the request. The
+requested method must match an entry of `methods` exactly; requested headers are compared without regard to case.
+A preflight answer also varies on `Access-Control-Request-Method` and `Access-Control-Request-Headers`.
 
 Restrict the origins with a comma separated list. An origin must match one entry exactly:
 
@@ -703,8 +748,11 @@ number. With 0 or less the listener gets the Java default of 50.
 
 ## Logging
 
-- Core logs through SLF4J. `java.util.logging` is routed to SLF4J as well.
-- Each request is logged through the SLF4J logger named `jetty`.
+- Core logs through SLF4J. `java.util.logging` is routed to SLF4J as well: when core's application class is
+  loaded, during the first `StrideApplication.create`, the `java.util.logging` configuration is reset and the
+  `jul-to-slf4j` bridge installed. See [api.md](api.md#logging).
+- Each request is logged at info level through the SLF4J logger named `jetty`, in the format
+  `%{client}a - %u %t "%r" %s %O "%{Referer}i" "%{User-Agent}i"` of Jetty's `CustomRequestLog`.
 - `logging.verbose=true` adds debug lines about which services are enabled and which run levels are reached. The
   loggers must also be at debug level.
 
@@ -732,7 +780,7 @@ The module name is `stride.application.core`. It exports:
 | Package | For the application |
 |---|---|
 | `io.descoped.stride.application.core` | `ServletContextInitializer`; `StrideApplicationImpl` with its `main` method. |
-| `io.descoped.stride.application.server` | `RunLevelConstants`, `VirtualThreads`; the services `jetty.server`, `jersey.server`, `jetty.start` and `jersey.objectMapper`. |
+| `io.descoped.stride.application.server` | `RunLevelConstants`, `VirtualThreads`; the services `jetty.server` (`JettyServerService`), `jersey.server` (`JerseyServerService`), `jetty.start` (`ServerStartup`) and `jersey.objectMapper` (`ObjectMapperFactory`). |
 | `io.descoped.stride.application.cors` | `ApplicationCORSServletFilter` and its builder. |
 
 It provides `io.descoped.stride.application.spi.ApplicationInitializer`, which is how `StrideApplication.create`
@@ -746,8 +794,8 @@ The sample application has no module descriptor and runs on the class path.
 ### Configuration keys
 
 Core has no defaults file of its own. The keys it reads are declared in the
-`META-INF/stride/defaults.properties` of `stride-application-config`. How to set a key is in
-[config.md](config.md).
+[`META-INF/stride/defaults.properties`](../../stride-application-config/src/main/resources/META-INF/stride/defaults.properties)
+of `stride-application-config`. How to set a key is in [config.md](config.md).
 
 Server:
 
@@ -776,7 +824,7 @@ Services:
 | `services.jersey.objectMapper.enabled` | `true` | Core's `ObjectMapper`, for injection and for the JSON of resources. |
 | `services.hk2.defaults.enabled` | `true` | Whether a discovered named service without its own `services.<name>.enabled` key is on. |
 | `services.hk2.threadcount` | `20` | How many services of one run level may start at the same time. |
-| `services.hk2.threadpolicy` | `FULLY_THREADED` | The HK2 run level threading policy. |
+| `services.hk2.threadpolicy` | `FULLY_THREADED` | The HK2 run level threading policy: `FULLY_THREADED`, or `USE_NO_THREADS` to start the services of a run level one after another on the calling thread. |
 | `services.hk2.SystemInjectResolver.enabled` | `true` | Declared for the HK2 service of that name. Leave it on. |
 | `services.hk2.HK2TopicDistributionService.enabled` | `true` | Declared for the HK2 service of that name. Leave it on. |
 | `services.hk2.DefaultRunLevelContext.enabled` | `true` | Switch of HK2's run level context, a service of that name. Run levels need it: leave it on. |
@@ -815,13 +863,15 @@ component written only in a properties file is off until its `enabled` key is `t
 
 | Component | Keys |
 |---|---|
-| Service | `services.<name>.enabled`, `services.<name>.config.class`, `services.<name>.config.runLevel` |
-| Resource | `resources.<name>.enabled`, `resources.<name>.config.class` |
-| Servlet | `servlets.<name>.enabled`, `servlets.<name>.config.class`, `servlets.<name>.config.pathSpec` |
+| Service | `services.<name>.enabled`, `services.<name>.config.class`, `services.<name>.config.runLevel`, `services.<name>.metadata.<property>` |
+| Resource | `resources.<name>.enabled`, `resources.<name>.config.class`, `resources.<name>.config.args.<n>.class` and `.named` |
+| Servlet | `servlets.<name>.enabled`, `servlets.<name>.config.class`, `servlets.<name>.config.pathSpec`, `servlets.<name>.config.binding.<attribute>`, `servlets.<name>.config.validation.requires.servletContextAttributes.<n>`, `servlets.<name>.config.validation.requires.namedServices.<n>.type` and `.named` |
 | Filter | `filters.<name>.enabled`, `filters.<name>.config.class`, `filters.<name>.config.pathSpec`, `filters.<name>.config.order`, `filters.<name>.config.dispatches.<n>` |
+| Servlet context initialization | `initializers.config.classes.<n>`, `initializers.config.validation.requires.servletContextAttributes.<n>`, `initializers.config.validation.requires.namedServices.<n>.type` and `.named` |
 
 Filter defaults: path `/*` (`Filter.DEFAULT_PATH_SPEC`), order 1000 (`Filter.DEFAULT_ORDER`), dispatcher type
-`REQUEST`.
+`REQUEST`. Every key with the builder method that writes it is in
+[config.md](config.md#reference-keys-of-a-declared-component).
 
 ### Thread names
 
