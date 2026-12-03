@@ -15,6 +15,11 @@
     <url>https://github.com/descoped/stride-application-project</url>
     <inceptionYear>2023</inceptionYear>
 
+    <organization>
+        <name>Descoped</name>
+        <url>https://descoped.io</url>
+    </organization>
+
     <properties>
         <!-- Reproducible builds: every jar entry gets this time, so the same tag builds the same bytes.
              release:prepare sets it to the release time. -->
@@ -68,9 +73,9 @@
         <developer>
             <name>Ove Ranheim</name>
             <email>ove.ranheim@gmail.com</email>
-            <url>https://www.linkedin.com/in/oranheim/</url>
+            <url>https://www.linkedin.com/in/overanheim/</url>
             <organization>Descoped</organization>
-            <organizationUrl>https://github.com/descoped/</organizationUrl>
+            <organizationUrl>https://descoped.io</organizationUrl>
         </developer>
     </developers>
 
