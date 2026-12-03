@@ -4,8 +4,8 @@ name: Documentation site
 # and publishes it to GitHub Pages when either changes on master. Nothing of the Maven build runs here. Pages is set to
 # publish from GitHub Actions, on the custom domain stride.descoped.io.
 #
-# On a pull request it builds the site and checks its links without publishing: the check that Renovate's automerge
-# of the site's npm updates waits for.
+# On a pull request that changes the site's dependencies it builds the site and checks its links without publishing:
+# the check that Renovate's automerge of the site's npm updates waits for. Other pull requests build nothing here.
 on:
   push:
     branches: [master]
@@ -13,12 +13,14 @@ on:
       - 'docs/**'
       - 'site/**'
       - '.github/workflows/pages.yml'
+  # Only the site's dependencies: the check Renovate's automerge of the site's npm updates waits for. A pull request
+  # that changes the docs or the site's code builds nothing; the deploy on master builds and checks the links.
   pull_request:
     branches: [master]
     paths:
-      - 'docs/**'
-      - 'site/**'
-      - '.github/workflows/pages.yml'
+      - 'site/package.json'
+      - 'site/pnpm-lock.yaml'
+      - 'site/pnpm-workspace.yaml'
   workflow_dispatch:
 
 permissions: {}
