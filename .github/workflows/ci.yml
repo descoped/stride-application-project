@@ -16,8 +16,10 @@ on:
       - '.github/workflows/claude.yml'
       - '.github/renovate.json'
       - '.gitignore'
+      - 'docs/**'
       - 'site/**'
       - '.github/workflows/pages.yml'
+      - 'CNAME'
   pull_request:
     branches: [master]
     paths-ignore:
@@ -27,8 +29,10 @@ on:
       - '.github/workflows/claude.yml'
       - '.github/renovate.json'
       - '.gitignore'
+      - 'docs/**'
       - 'site/**'
       - '.github/workflows/pages.yml'
+      - 'CNAME'
   # SNAPSHOTs of another branch: gh workflow run ci.yml --ref <branch>
   workflow_dispatch:
 
