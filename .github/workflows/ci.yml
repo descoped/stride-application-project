@@ -57,11 +57,11 @@ jobs:
 
       - name: Build and test
         if: github.event_name != 'push'
-        run: mvn --batch-mode --no-transfer-progress verify
+        run: ./mvnw --batch-mode --no-transfer-progress verify
 
       - name: Build, test and collect coverage
         if: github.event_name == 'push'
-        run: mvn --batch-mode --no-transfer-progress verify -P coverage
+        run: ./mvnw --batch-mode --no-transfer-progress verify -P coverage
 
       # The second build runs no tests. It writes every module's coverage report again, now from the data of
       # all the tests, and then sends the analysis.
@@ -69,4 +69,4 @@ jobs:
         if: github.event_name == 'push'
         env:
           SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
-        run: mvn --batch-mode --no-transfer-progress verify -P coverage,sonar -DskipTests
+        run: ./mvnw --batch-mode --no-transfer-progress verify -P coverage,sonar -DskipTests

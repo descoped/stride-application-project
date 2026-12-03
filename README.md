@@ -153,14 +153,16 @@ What changes for an application between versions is in the [changelog](CHANGELOG
 ## Building Stride
 
 ```
-mvn clean verify
+./mvnw clean verify
 ```
 
-The build needs JDK 25 or newer. If your default JDK is older, point `JAVA_HOME` at a newer one.
+The build needs JDK 25 or newer. If your default JDK is older, point `JAVA_HOME` at a newer one. `./mvnw` is the
+Maven Wrapper: it uses the Maven version the build is made for; an installed `mvn` 3.6.3 or newer (not Maven 4)
+works too.
 
-- One module with what it depends on: `mvn verify -pl stride-application-core -am`
+- One module with what it depends on: `./mvnw verify -pl stride-application-core -am`
 - One test class: add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`
-- Into your local repository, for use from another project: `mvn install`
+- Into your local repository, for use from another project: `./mvnw install`
 
 The tests run from an IDE as they are, with no extra setup.
 
