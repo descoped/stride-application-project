@@ -72,7 +72,8 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
         run: ./mvnw --batch-mode --no-transfer-progress verify -P coverage,sonar -DskipTests
 
-  # The release plugin's release commit is one on master: the job then skips the deploy and takes no credentials.
+  # A safeguard: the release plugin's commits carry [skip ci], but should a release version still be built on master
+  # (a run by hand), the job skips the deploy and takes no credentials.
   snapshot:
     name: Publish SNAPSHOTs
     needs: build
