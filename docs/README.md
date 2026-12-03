@@ -1,9 +1,16 @@
+---
+title: Documentation
+description: The developer documentation of Stride, a small Java 25 application stack for REST services, with one page for each module.
+order: 0
+---
+
 # Stride developer documentation
 
 How to build an application on Stride. Each document covers one module: what it is for, how to use it, and a
 reference of its configuration keys and classes.
 
-Start with the [README](../README.md) for a first application, then read what you need.
+Start with [Get started](getting-started.md), which builds a first application and its test, then read what you
+need.
 
 | Document | Module | Read it to |
 |---|---|---|
