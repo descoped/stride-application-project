@@ -69,8 +69,8 @@ next=0.1.2-SNAPSHOT    # the development version after it
 It builds and tests on JDK 25, commits the release version, tags it `v$version`, commits the next SNAPSHOT and
 pushes both commits and the tag to `master` (a protected `master` needs a bypass for the owner). This is the
 release's only test run: its commits carry `[skip ci]`, and CI doesn't run on tags. The next SNAPSHOT goes to
-maven.descoped.io with the next push to `master`. `release:clean` removes the files it leaves
-(`release.properties`, `pom.xml.releaseBackup`).
+maven.descoped.io with a run of CI by hand once the release is done (see below). `release:clean` removes the files
+it leaves (`release.properties`, `pom.xml.releaseBackup`).
 
 ### 2. Maven Central
 
@@ -101,7 +101,12 @@ later), then publishes the GitHub release `v$version` with the section `## $vers
 The build is reproducible (`project.build.outputTimestamp`): the jars are the bytes a rebuild of the tag on JDK
 25 gives.
 
-Then set the version in the README's install section to the new release.
+Then set the version in the README's install section to the new release, and publish the next SNAPSHOT: neither the
+release's commits nor a pull request that changes only Markdown start CI on `master`.
+
+```sh
+gh workflow run ci.yml --ref master
+```
 
 ## If something goes wrong
 
