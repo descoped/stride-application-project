@@ -2,7 +2,7 @@
 
 What changes for an application built on Stride. Changes that only concern Stride's own build are left out.
 
-## 0.1.1
+## 0.1.1 (2026-12-03)
 
 A small release: dynamic-configuration 3.2.0 underneath, and SNAPSHOTs of Stride for trying changes before they are
 released.
