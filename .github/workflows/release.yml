@@ -1,0 +1,77 @@
+name: Release
+
+# The GitHub release of a version that is already on Maven Central. Run by the owner, by hand, after the Central
+# deployment is published (see docs/releasing.md):
+#
+#   gh workflow run release.yml -f version=1.2.3
+#
+# It publishes the GitHub release for the tag v<version>, with the CHANGELOG section of the version as its notes. It
+# publishes nothing to Maven Central: releases are signed with the owner's GPG key and uploaded from his machine.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version, for example 1.2.3 (the tag is v1.2.3)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  github-release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must be like 1.2.3, was '$VERSION'"
+            exit 1
+          fi
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+
+      # stride-application-core stands for every module: one upload publishes them together.
+      - name: Check that the version is on Maven Central
+        run: |
+          pom="https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/$VERSION/stride-application-core-$VERSION.pom"
+          if ! curl --silent --fail --head --output /dev/null "$pom"; then
+            echo "::error::$VERSION is not on Maven Central yet. Publish the deployment in the Central Portal, wait until it is synced, and run this again."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Release notes from the CHANGELOG
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## " { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no section '## $VERSION'"
+            exit 1
+          fi
+
+      # Only this step uses the token to write: it creates or edits the release. A rerun after a partial failure
+      # updates the release that exists: the notes are replaced.
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --draft=false
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi

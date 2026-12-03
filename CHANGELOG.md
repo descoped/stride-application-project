@@ -13,6 +13,12 @@ What changes for an application built on Stride. Changes that only concern Strid
   [3.1.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.1.0) and
   [3.2.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.2.0) release notes. It brings no
   new jars.
+- **SNAPSHOTs are published** to `https://maven.descoped.io/`: `0.1.1-SNAPSHOT` from `master`, after every green
+  build. They were not published before. See
+  [SNAPSHOTs](https://github.com/descoped/stride-application-project/blob/master/README.md#snapshots) in the README.
+- **The parent POM declares `https://maven.descoped.io/`** as a repository, for SNAPSHOTs only (releases are
+  disabled there). Your build inherits it through Stride's POMs; it is never asked for a release, and Stride's
+  releases depend on no SNAPSHOT.
 
 ## 0.1.0 (2026-11-18)
 

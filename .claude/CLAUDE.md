@@ -27,17 +27,21 @@ Stride is not Spring or Micronaut, and not a Jakarta EE platform or compliance e
   specification text before implementing; cite the section in the test name or a comment.
 - **Finish what you touch.** No half-wired features, no special cases by class-name string, no assertion-free tests.
 - **Simplicity.** Do not add features, configuration keys, modules or abstractions that were not asked for.
+- **Publishing.** Releases only by the owner, to Maven Central; SNAPSHOTs only from CI to maven.descoped.io. Never
+  add `<distributionManagement>`, and no AWS account ID or CodeArtifact endpoint in any public file (POM, workflow,
+  deployed POM, CI log). Release tags are `v<version>` from 0.1.0; the releases before keep their bare tags. How:
+  [releasing](../docs/releasing.md).
 
 ## Build
 
 The baseline is Java 25: `maven.compiler.release` is 25 and nothing else specifies a Java version. Use what Java 25
 has finalized; preview features are not allowed in published code. If the default JDK differs, set `JAVA_HOME` for
-every Maven and Java command:
+every Maven and Java command. Build with the Maven Wrapper (`./mvnw`): the enforcer refuses Maven 4.
 
-    JAVA_HOME="$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home" mvn -B -ntp clean verify
+    JAVA_HOME="$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home" ./mvnw -B -ntp clean verify
 
 One module: add `-pl stride-application-core -am`. One test: add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`.
-Dependency footprint: `mvn -o dependency:tree -Dscope=runtime -pl stride-application-core`.
+Dependency footprint: `./mvnw -o dependency:tree -Dscope=runtime -pl stride-application-core`.
 
 ## Modules
 
@@ -50,7 +54,7 @@ Dependency footprint: `mvn -o dependency:tree -Dscope=runtime -pl stride-applica
 | `stride-application-core` | Runtime: HK2 run levels, Jetty 12.1 (EE11) with HTTP/2, Jersey 4, CORS. No security, logging backend, metrics, WebSocket, XML or OpenAPI: applications add what they use. |
 | `stride-application-openapi` | Optional: serves the OpenAPI document (Swagger) at `/openapi.json` and `/openapi.yaml`. |
 | `stride-application-security` | Optional: JWT bearer authentication for a resource server (Nimbus JOSE+JWT). |
-| `stride-application-sample` | A small application built on Stride with its test; the README is written against it. Not an artifact: the builds that publish pass `-pl '!:stride-application-sample'`, and the sample's POM fails a build that has both the sample and the `central` profile. |
+| `stride-application-sample` | A small application built on Stride with its test; the README is written against it. Not an artifact: its POM sets `skipPublishing` and `maven.deploy.skip`, so it is in no Central bundle and no SNAPSHOT upload. |
 
 The root `pom.xml` only aggregates; modules inherit from `stride-application-parent`.
 Run levels: services up to 9, web assembly at 10, listener start at 11 (`RunLevelConstants`).

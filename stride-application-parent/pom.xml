@@ -15,6 +15,11 @@
     <url>https://github.com/descoped/stride-application-project</url>
     <inceptionYear>2023</inceptionYear>
 
+    <organization>
+        <name>Descoped</name>
+        <url>https://descoped.io</url>
+    </organization>
+
     <properties>
         <!-- Reproducible builds: every jar entry gets this time, so the same tag builds the same bytes.
              release:prepare sets it to the release time. -->
@@ -68,20 +73,23 @@
         <developer>
             <name>Ove Ranheim</name>
             <email>ove.ranheim@gmail.com</email>
-            <url>https://www.linkedin.com/in/oranheim/</url>
+            <url>https://www.linkedin.com/in/overanheim/</url>
             <organization>Descoped</organization>
-            <organizationUrl>https://github.com/descoped/</organizationUrl>
+            <organizationUrl>https://descoped.io</organizationUrl>
         </developer>
     </developers>
 
-    <!-- Snapshots go to the Central Portal snapshot repository; releases go through the Central Portal by
-         central-publishing-maven-plugin (profile `central`). Server id `central` holds the Portal user token. -->
-    <distributionManagement>
-        <snapshotRepository>
-            <id>central</id>
-            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-        </snapshotRepository>
-    </distributionManagement>
+    <!-- SNAPSHOTs are read from Descoped's public SNAPSHOT repository; Maven Central stays the implicit default for
+         releases. Never the id `descoped-snapshots` here: that server holds the publishing token. -->
+    <repositories>
+        <repository>
+            <id>descoped-snapshots-public</id>
+            <url>https://maven.descoped.io/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+        </repository>
+    </repositories>
 
     <!-- The root POM has a copy for the release plugin: change both together. -->
     <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
@@ -325,17 +333,39 @@
     </dependencyManagement>
 
     <profiles>
-        <!-- Publishing to Maven Central through the Central Portal. Run from the root of the repository.
-             Snapshot (no signing needed): mvn deploy -P central,secrets -pl '!:stride-application-sample'
-             The -pl is required: with the sample in the reactor the build fails before anything is uploaded.
-             Release (by hand, never from CI): mvn release:prepare release:perform -P central,sign,secrets
-             The release plugin is configured in the root POM, where a release is run.
-             A release is uploaded with autoPublish=false and published by hand in the Portal.
-             Dry run without uploading: add -DskipUpload=true -->
+        <!-- Releases to Maven Central only: the enforcer stops a SNAPSHOT at validate, then
+             central-publishing-maven-plugin uploads the bundle to the Portal and waits until it is validated.
+             Nothing is public until Ove presses Publish in the Portal. The defaults publishingServerId `central`
+             (the server in ~/.m2/settings.xml) and waitUntil validated are not written here. The sample sets
+             skipPublishing itself, so it is not in the bundle.
+             The steps: docs/releasing.md. -->
         <profile>
             <id>central</id>
             <build>
                 <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>only-releases-to-central</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireReleaseVersion>
+                                            <message>Only releases go to Maven Central; SNAPSHOTs go to maven.descoped.io (published by CI).</message>
+                                        </requireReleaseVersion>
+                                        <requireReleaseDeps>
+                                            <message>A release has no SNAPSHOT dependency.</message>
+                                        </requireReleaseDeps>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
@@ -367,16 +397,20 @@
                         <artifactId>central-publishing-maven-plugin</artifactId>
                         <extensions>true</extensions>
                         <configuration>
-                            <publishingServerId>central</publishingServerId>
+                            <!-- MD5 and SHA-1 only, the checksums Central requires: the default (all) adds SHA-256
+                                 and SHA-512, two more files per artifact on the namespace's monthly file count. -->
+                            <checksums>required</checksums>
+                            <!-- false is the default, written on purpose: a release is published only when Ove
+                                 presses Publish in the Portal, and no plugin update may change that unnoticed. -->
                             <autoPublish>false</autoPublish>
-                            <waitUntil>validated</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>
             </build>
         </profile>
 
-        <!-- Signing, required by Central for releases. -->
+        <!-- Central requires a signature on every file. gpg signs with its default-key (see ~/.m2/NOTES.md);
+             maven-gpg-plugin's sign goal runs at verify by default. -->
         <profile>
             <id>sign</id>
             <build>
@@ -387,7 +421,6 @@
                         <executions>
                             <execution>
                                 <id>sign-artifacts</id>
-                                <phase>verify</phase>
                                 <goals>
                                     <goal>sign</goal>
                                 </goals>
@@ -480,10 +513,24 @@
                     <version>3.11.0</version>
                 </plugin>
 
+                <!-- Plugins that CI and the release call from the command line, pinned so Renovate keeps them
+                     current. The root POM pins them too, for the root project. -->
                 <plugin>
+                    <!-- Sources for releases (profile central) and SNAPSHOTs (CI's snapshot job). -->
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-source-plugin</artifactId>
                     <version>3.4.0</version>
+                </plugin>
+                <plugin>
+                    <!-- Used by CI's snapshot job (help:evaluate, versions:set). -->
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-help-plugin</artifactId>
+                    <version>3.6.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>versions-maven-plugin</artifactId>
+                    <version>2.25.3</version>
                 </plugin>
 
                 <plugin>
@@ -565,5 +612,30 @@
                 </plugin>
             </plugins>
         </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>enforce</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <!-- central-publishing-maven-plugin does not work on Maven 4 (Central's
+                                     documentation). The upper bound 4.0.0-alpha also refuses Maven 4's alphas,
+                                     betas and release candidates, which [,4) lets through. -->
+                                <requireMavenVersion>
+                                    <version>[3.6.3,4.0.0-alpha)</version>
+                                </requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
 </project>
