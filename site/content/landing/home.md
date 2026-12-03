@@ -19,7 +19,7 @@ secondary-href: "/docs/"
 
 Your own logic is a plain class. A REST resource is a JAX-RS class that gets what it needs through its constructor.
 `main` reads the configuration, builds the objects with `new`, hands them to Stride and starts the server. The code
-is from [the sample application](/docs/modules/sample/), which the build compiles and tests.
+is condensed from [the sample application](/docs/modules/sample/), which the build compiles and tests.
 
 <!-- label: GreetingResource.java -->
 ```java
