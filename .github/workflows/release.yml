@@ -155,6 +155,10 @@ jobs:
     steps:
       - name: Is the version on repo1.maven.org
         run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must be like 1.2.3, was '$VERSION'"
+            exit 1
+          fi
           if [ "$DRY_RUN" = true ]; then
             echo "::error::a dry run is only for the step central"
             exit 1
