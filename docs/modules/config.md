@@ -34,7 +34,7 @@ and `io.descoped.stride.application.config.utils` (`ClassPathResourceUtils`). It
 ```java
 import io.descoped.stride.application.config.ApplicationConfiguration;
 
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
         .build();
 ```
@@ -65,7 +65,7 @@ With `configuration(..)` you decide the sources and their order. Later sources w
 `systemProperties()` yourself if you want them:
 
 ```java
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .configuration(sources -> sources
                 .value("services.jetty.server.config.host", "0.0.0.0")
                 .systemProperties())
@@ -80,7 +80,8 @@ defaults are always added before your sources, and `overrideProperty` values aft
 In a test, start from the application's own builder and override what the test needs:
 
 ```java
-GreetingApplication.configuration().overrideProperty("greeting.salutation", "Hei")
+GreetingApplication.configuration()
+        .overrideProperty("greeting.salutation", "Hei")
 ```
 
 See [testing.md](testing.md) for how a test hands the builder to Stride, and [sample.md](sample.md) for the
@@ -178,7 +179,8 @@ variable is set, building the configuration fails.
 ```java
 String salutation = configuration.requireString("greeting.salutation");
 int port = configuration.requireInt("services.jetty.server.config.port");
-boolean http2 = configuration.requireBoolean("services.jetty.server.config.http2.enabled");
+boolean http2 = configuration.requireBoolean(
+        "services.jetty.server.config.http2.enabled");
 ```
 
 | Method | Returns | Fails with `IllegalStateException` when |
@@ -230,16 +232,23 @@ configuration entry of the same name supplies its settings.
 Declare components in code with the builders:
 
 ```java
-ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
         .services(Services.builder()
-                .service(Service.builder("orders").clazz(OrderService.class).runLevel(5)))
+                .service(Service.builder("orders")
+                        .clazz(OrderService.class)
+                        .runLevel(5)))
         .filters(Filters.builder()
-                .filter(Filter.builder("audit").clazz(AuditFilter.class).order(500)))
+                .filter(Filter.builder("audit")
+                        .clazz(AuditFilter.class)
+                        .order(500)))
         .servlets(Servlets.builder()
-                .servlet(Servlet.builder("admin").clazz(AdminServlet.class).pathSpec("/admin/*")))
+                .servlet(Servlet.builder("admin")
+                        .clazz(AdminServlet.class)
+                        .pathSpec("/admin/*")))
         .resources(Resources.builder()
-                .resource(Resource.builder("orders").clazz(OrderResource.class)));
+                .resource(Resource.builder("orders")
+                        .clazz(OrderResource.class)));
 ```
 
 Rules that hold for every kind:
@@ -310,7 +319,8 @@ Filters.builder()
                 .clazz(AuditFilter.class)
                 .pathSpec("/api/*")
                 .order(500)
-                .dispatches(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC)))
+                .dispatches(EnumSet.of(
+                        DispatcherType.REQUEST, DispatcherType.ASYNC)))
 ```
 
 | Builder method | Key | Default | Meaning |
@@ -328,13 +338,14 @@ that is not a whole number fails at startup.
 To make the settings of a filter instance overridable from the environment, declare it by name without a class:
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .filter("audit", new AuditFilter(auditLog))
         .build();
 
-ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
-        .filters(Filters.builder().filter(Filter.builder("audit").order(500)));
+        .filters(Filters.builder()
+                .filter(Filter.builder("audit").order(500)));
 ```
 
 Now `-Dfilters.audit.config.pathSpec=/api/*` applies. An instance without a configuration entry applies to `/*`
@@ -352,8 +363,10 @@ Servlets.builder()
         .servlet(Servlet.builder("stock")
                 .clazz(StockServlet.class)
                 .pathSpec("/stock")
-                .binding(ServletContextBinding.builder().bind("stock", "stockService"))
-                .validate(ServletContextValidation.builder().requireAttribute("stock")))
+                .binding(ServletContextBinding.builder()
+                        .bind("stock", "stockService"))
+                .validate(ServletContextValidation.builder()
+                        .requireAttribute("stock")))
 ```
 
 | Builder method | Key | Meaning |
@@ -387,18 +400,22 @@ Stride gets that service and sets it as the servlet context attribute `attribute
 ```java
 ApplicationConfiguration.builder().testDefaults()
         .services(Services.builder()
-                .service(Service.builder("stockService").clazz(Stock.class).runLevel(5)))
+                .service(Service.builder("stockService")
+                        .clazz(Stock.class)
+                        .runLevel(5)))
         .servlets(Servlets.builder()
                 .servlet(Servlet.builder("stock")
                         .clazz(StockServlet.class)
                         .pathSpec("/stock")
-                        .binding(ServletContextBinding.builder().bind("stock", "stockService"))));
+                        .binding(ServletContextBinding.builder()
+                                .bind("stock", "stockService"))));
 ```
 
 ```java
 public class StockServlet extends HttpServlet {
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    protected void doGet(HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
         Stock stock = (Stock) getServletContext().getAttribute("stock");
         response.getWriter().print(stock.of(request.getParameter("item")));
     }
@@ -440,7 +457,8 @@ public class Announcer implements ServletContextInitializer {
     @Override
     public void initialize(ServiceLocator locator, ServletContext context) {
         context.setAttribute("announced", "yes");
-        ServiceLocatorUtilities.addOneConstant(locator, "ready", "announcement", String.class);
+        ServiceLocatorUtilities.addOneConstant(
+                locator, "ready", "announcement", String.class);
     }
 }
 ```
@@ -498,14 +516,16 @@ public class VatResource {
 ```
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .service(Rates.class, "norway", new Rates(25))
         .build();
 
-ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builder().testDefaults()
-        .resources(Resources.builder().resource(Resource.builder("vat")
-                .clazz(VatResource.class)
-                .args(Args.builder().arg(Rates.class, "norway"))));
+var configuration = ApplicationConfiguration.builder()
+        .testDefaults()
+        .resources(Resources.builder()
+                .resource(Resource.builder("vat")
+                        .clazz(VatResource.class)
+                        .args(Args.builder().arg(Rates.class, "norway"))));
 ```
 
 The application does not start when an argument has no service, when no constructor takes those types, or when
@@ -534,7 +554,8 @@ int order = cors.order();                          // 100
 EnumSet<DispatcherType> dispatches = cors.dispatches();
 
 for (Service service : configuration.services().iterator()) {
-    // service.name(), service.isEnabled(), service.className(), service.runLevel()
+    // service.name(), service.isEnabled(),
+    // service.className(), service.runLevel()
 }
 ```
 
@@ -593,7 +614,7 @@ The string reads take text only: a JSON number is not a string.
 | `toMap(mapper)` | The fields of an object, mapped. Empty when the element is not an object. |
 
 ```java
-JsonElement document = JsonElement.ofStrict(new ObjectMapper().readTree("""
+var document = JsonElement.ofStrict(new ObjectMapper().readTree("""
         {"n": {"whole": 7, "wholeText": "42"}, "list": ["a", "b"]}
         """));
 

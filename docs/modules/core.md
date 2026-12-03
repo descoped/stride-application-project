@@ -47,16 +47,20 @@ import io.descoped.stride.application.api.StrideApplication;
 import io.descoped.stride.application.config.ApplicationConfiguration;
 
 public static void main(String[] args) {
-    ApplicationConfiguration configuration = ApplicationConfiguration.builder().defaults().build();
+    var configuration = ApplicationConfiguration.builder()
+            .defaults()
+            .build();
 
-    Greetings greetings = new Greetings(configuration.requireString("greeting.salutation"));
-    Components components = Components.builder()
+    var salutation = configuration.requireString("greeting.salutation");
+    var greetings = new Greetings(salutation);
+    var components = Components.builder()
             .resource(new GreetingResource(greetings))
             .build();
 
-    StrideApplication application = StrideApplication.create(configuration, components);
+    var application = StrideApplication.create(configuration, components);
     // close() lets requests that are running finish, then stops the server
-    Runtime.getRuntime().addShutdownHook(new Thread(application::close, "shutdown"));
+    var shutdown = new Thread(application::close, "shutdown");
+    Runtime.getRuntime().addShutdownHook(shutdown);
     application.start();
 }
 ```
@@ -131,10 +135,11 @@ Build the object with `new` and pass it where it is needed. No run level and no 
 never creates or closes it.
 
 ```java
-OrderRepository orders = new OrderRepository(dataSource);
-Components components = Components.builder()
+var orders = new OrderRepository(dataSource);
+var components = Components.builder()
         .resource(new OrderResource(orders))
-        .service(OrderRepository.class, orders)            // only if something should get it injected
+        // only if something should get it injected
+        .service(OrderRepository.class, orders)
         .service(Rates.class, "norway", new Rates(25))     // offered by name
         .build();
 ```
@@ -151,10 +156,12 @@ constructor through HK2.
 import io.descoped.stride.application.config.Service;
 import io.descoped.stride.application.config.Services;
 
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
         .services(Services.builder()
-                .service(Service.builder("prices").clazz(PriceReader.class).runLevel(5)))
+                .service(Service.builder("prices")
+                        .clazz(PriceReader.class)
+                        .runLevel(5)))
         .build();
 ```
 
@@ -270,7 +277,7 @@ To use your own mapper instead, hand it in. It wins over core's, for injection a
 its naming strategy, modules and date format apply to request and response bodies.
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .service(ObjectMapper.class, new ObjectMapper())
         .build();
 ```
@@ -321,7 +328,10 @@ The subscriber carries `@MessageReceiver`. It is either a discovered class, whic
 a class named in the configuration, as `Billing` here:
 
 ```java
-.services(Services.builder().service(Service.builder("billing").clazz(Billing.class).runLevel(5)))
+.services(Services.builder()
+        .service(Service.builder("billing")
+                .clazz(Billing.class)
+                .runLevel(5)))
 ```
 
 A subscriber receives events from the moment it exists. Give it a run level so that it exists when the
@@ -358,7 +368,7 @@ public final class GreetingResource {
 ```
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .resource(new GreetingResource(greetings))
         .build();
 ```
@@ -385,7 +395,8 @@ import io.descoped.stride.application.config.Resources;
 ApplicationConfiguration.builder()
         .defaults()
         .resources(Resources.builder()
-                .resource(Resource.builder("injected").clazz(InjectedResource.class)));
+                .resource(Resource.builder("injected")
+                        .clazz(InjectedResource.class)));
 ```
 
 ```java
@@ -412,13 +423,14 @@ types are exactly those types, in the order of the arguments. The class needs no
 ```java
 import io.descoped.stride.application.config.Args;
 
-ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
-        .resources(Resources.builder().resource(Resource.builder("vat")
-                .clazz(VatResource.class)
-                .args(Args.builder().arg(Rates.class, "norway"))));
+        .resources(Resources.builder()
+                .resource(Resource.builder("vat")
+                        .clazz(VatResource.class)
+                        .args(Args.builder().arg(Rates.class, "norway"))));
 
-Components components = Components.builder()
+var components = Components.builder()
         .service(Rates.class, "norway", new Rates(25))
         .build();
 ```
@@ -465,13 +477,14 @@ Hand in an instance and declare its path:
 import io.descoped.stride.application.config.Servlet;
 import io.descoped.stride.application.config.Servlets;
 
-Components components = Components.builder()
+var components = Components.builder()
         .servlet("hello", new HelloServlet("hi there"))
         .build();
 
-ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
-        .servlets(Servlets.builder().servlet(Servlet.builder("hello").pathSpec("/hello")));
+        .servlets(Servlets.builder()
+                .servlet(Servlet.builder("hello").pathSpec("/hello")));
 ```
 
 An instance is always registered. `servlets.<name>.enabled=false` does not remove it; Stride logs a warning. Two
@@ -480,7 +493,10 @@ instances cannot have the same name: `Components.Builder.servlet` throws `Illega
 Or name the class and let Stride create it through HK2:
 
 ```java
-.servlets(Servlets.builder().servlet(Servlet.builder("stock").clazz(StockServlet.class).pathSpec("/stock")))
+.servlets(Servlets.builder()
+        .servlet(Servlet.builder("stock")
+                .clazz(StockServlet.class)
+                .pathSpec("/stock")))
 ```
 
 A servlet needs a path, as an instance or as a class. Without `servlets.<name>.config.pathSpec` the application
@@ -502,20 +518,28 @@ when a required attribute or named service is missing.
 import io.descoped.stride.application.config.ServletContextBinding;
 import io.descoped.stride.application.config.ServletContextValidation;
 
-ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builder().defaults()
-        .services(Services.builder().service(Service.builder("stockService").clazz(Stock.class).runLevel(5)))
-        .servlets(Servlets.builder().servlet(Servlet.builder("stock")
-                .clazz(StockServlet.class)
-                .pathSpec("/stock")
-                .binding(ServletContextBinding.builder().bind("stock", "stockService"))
-                .validate(ServletContextValidation.builder().requireAttribute("stock"))));
+var configuration = ApplicationConfiguration.builder()
+        .defaults()
+        .services(Services.builder()
+                .service(Service.builder("stockService")
+                        .clazz(Stock.class)
+                        .runLevel(5)))
+        .servlets(Servlets.builder()
+                .servlet(Servlet.builder("stock")
+                        .clazz(StockServlet.class)
+                        .pathSpec("/stock")
+                        .binding(ServletContextBinding.builder()
+                                .bind("stock", "stockService"))
+                        .validate(ServletContextValidation.builder()
+                                .requireAttribute("stock"))));
 ```
 
 ```java
 public class StockServlet extends HttpServlet {
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        Stock stock = (Stock) getServletContext().getAttribute("stock");
+    protected void doGet(HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
+        var stock = (Stock) getServletContext().getAttribute("stock");
         response.getWriter().print(stock.of(request.getParameter("item")));
     }
 }
@@ -550,7 +574,8 @@ public class Announcer implements ServletContextInitializer {
     @Override
     public void initialize(ServiceLocator locator, ServletContext context) {
         context.setAttribute("announced", "yes");
-        ServiceLocatorUtilities.addOneConstant(locator, "ready", "announcement", String.class);
+        ServiceLocatorUtilities.addOneConstant(
+                locator, "ready", "announcement", String.class);
     }
 }
 ```
@@ -558,7 +583,8 @@ public class Announcer implements ServletContextInitializer {
 ```java
 import io.descoped.stride.application.config.ServletContextInitialization;
 
-ApplicationConfiguration.builder().defaults()
+ApplicationConfiguration.builder()
+        .defaults()
         .initialization(ServletContextInitialization.builder()
                 .initializerClass(Announcer.class)
                 .validate(ServletContextValidation.builder()
@@ -585,7 +611,7 @@ to every servlet and to `/ping`.
 Hand in an instance:
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .filter("audit", new AuditFilter(auditLog))
         .build();
 ```
@@ -605,13 +631,18 @@ ApplicationConfiguration.builder()
                 .filter(Filter.builder("audit")
                         .pathSpec("/orders/*")
                         .order(500)
-                        .dispatches(EnumSet.of(DispatcherType.REQUEST, DispatcherType.FORWARD))));
+                        .dispatches(EnumSet.of(
+                                DispatcherType.REQUEST,
+                                DispatcherType.FORWARD))));
 ```
 
 Or name the class and let Stride create it through HK2, which injects its `@Inject` constructor:
 
 ```java
-.filters(Filters.builder().filter(Filter.builder("audit").clazz(AuditFilter.class).order(500)))
+.filters(Filters.builder()
+        .filter(Filter.builder("audit")
+                .clazz(AuditFilter.class)
+                .order(500)))
 ```
 
 Rules:
@@ -678,7 +709,7 @@ configured class and keeps the order and path of `filters.cors`:
 ```java
 import io.descoped.stride.application.cors.ApplicationCORSServletFilter;
 
-Components components = Components.builder()
+var components = Components.builder()
         .filter("cors", ApplicationCORSServletFilter.builder()
                 .origin("https://shop.example.com")
                 .credentials("true")

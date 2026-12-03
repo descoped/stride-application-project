@@ -53,11 +53,13 @@ import io.descoped.stride.application.config.Resource;
 import io.descoped.stride.application.config.Resources;
 import io.descoped.stride.application.openapi.ApplicationOpenApiResource;
 
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
         .resources(Resources.builder()
-                .resource(Resource.builder("pets").clazz(PetResource.class))
-                .resource(Resource.builder("openapi").clazz(ApplicationOpenApiResource.class)))
+                .resource(Resource.builder("pets")
+                        .clazz(PetResource.class))
+                .resource(Resource.builder("openapi")
+                        .clazz(ApplicationOpenApiResource.class)))
         .build();
 ```
 
@@ -215,7 +217,9 @@ the security module on the class path enables no filter, so nothing is declared.
 Do not register the resource, or register it disabled:
 
 ```java
-Resource.builder("openapi").enabled(false).clazz(ApplicationOpenApiResource.class)
+Resource.builder("openapi")
+        .enabled(false)
+        .clazz(ApplicationOpenApiResource.class)
 ```
 
 A disabled resource is not registered, so nothing answers at `/openapi`.
@@ -254,18 +258,25 @@ class OpenApiTest {
 
     @Test
     void servesTheDocument() throws Exception {
-        ApplicationConfiguration.Builder configuration = ApplicationConfiguration.builder()
+        var configuration = ApplicationConfiguration.builder()
                 .testDefaults()
                 .overrideProperty("application.alias", "petstore")
                 .overrideProperty("application.version", "1.2.3")
                 .resources(Resources.builder()
-                        .resource(Resource.builder("pets").clazz(PetResource.class))
-                        .resource(Resource.builder("openapi").clazz(ApplicationOpenApiResource.class)));
+                        .resource(Resource.builder("pets")
+                                .clazz(PetResource.class))
+                        .resource(Resource.builder("openapi")
+                                .clazz(ApplicationOpenApiResource.class)));
 
-        try (TestApplication application = new TestApplication.Builder().configuration(configuration).build()) {
+        try (var application = new TestApplication.Builder()
+                .configuration(configuration)
+                .build()) {
             application.start();
 
-            String body = TestClient.create(application).get("/openapi.json").expect200Ok().body();
+            String body = TestClient.create(application)
+                    .get("/openapi.json")
+                    .expect200Ok()
+                    .body();
             JsonNode document = new ObjectMapper().readTree(body);
 
             assertEquals("petstore API", document.at("/info/title").asText());

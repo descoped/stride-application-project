@@ -53,15 +53,19 @@ import io.descoped.stride.application.api.StrideApplication;
 import io.descoped.stride.application.config.ApplicationConfiguration;
 
 public static void main(String[] args) {
-    ApplicationConfiguration configuration = ApplicationConfiguration.builder().defaults().build();
+    var configuration = ApplicationConfiguration.builder()
+            .defaults()
+            .build();
 
-    Greetings greetings = new Greetings(configuration.requireString("greeting.salutation"));
-    Components components = Components.builder()
+    var salutation = configuration.requireString("greeting.salutation");
+    var greetings = new Greetings(salutation);
+    var components = Components.builder()
             .resource(new GreetingResource(greetings))
             .build();
 
-    StrideApplication application = StrideApplication.create(configuration, components);
-    Runtime.getRuntime().addShutdownHook(new Thread(application::close, "shutdown"));
+    var application = StrideApplication.create(configuration, components);
+    var shutdown = new Thread(application::close, "shutdown");
+    Runtime.getRuntime().addShutdownHook(shutdown);
     application.start();
 }
 ```
@@ -91,7 +95,7 @@ The runtime can refuse the configuration in `create` too. With `stride-applicati
 live for one block of code can use try-with-resources:
 
 ```java
-try (StrideApplication application = StrideApplication.create(configuration, components)) {
+try (var application = StrideApplication.create(configuration, components)) {
     application.start();
     // use the application
 }
@@ -137,7 +141,7 @@ time, each on its own virtual thread; [core.md](core.md) describes the threads a
 Use `activate()` when something must happen after your services are up and before the first request can arrive:
 
 ```java
-try (StrideApplication application = StrideApplication.create(configuration)) {
+try (var application = StrideApplication.create(configuration)) {
     application.activate();                 // services up to run level 9
     // migrate a database, warm a cache ...
     application.start();                    // web server and listener
@@ -161,7 +165,8 @@ The default port `0` lets the operating system pick a free port. `getPort()` the
 
 ```java
 application.start();
-log.info("Listening on http://{}:{}/", application.getHost(), application.getLocalPort());
+log.info("Listening on http://{}:{}/",
+        application.getHost(), application.getLocalPort());
 ```
 
 Read the address after `start()`. Before the web server is assembled, for example after `activate()`, and after
@@ -175,14 +180,18 @@ pass the results in. No injection is involved, and the classes need no annotatio
 resource.
 
 ```java
-Components components = Components.builder()
-        .resource(new OrderResource(orders))            // a JAX-RS resource
-        .filter("audit", new AuditFilter(auditLog))     // a servlet filter, known by its name
-        .servlet("metrics", new MetricsServlet(meters)) // a servlet; needs servlets.metrics.config.pathSpec
-        .service(Orders.class, orders)                  // injectable by those who use injection
+var components = Components.builder()
+        // a JAX-RS resource
+        .resource(new OrderResource(orders))
+        // a servlet filter, known by its name
+        .filter("audit", new AuditFilter(auditLog))
+        // a servlet; needs servlets.metrics.config.pathSpec
+        .servlet("metrics", new MetricsServlet(meters))
+        // injectable by those who use injection
+        .service(Orders.class, orders)
         .build();
 
-StrideApplication application = StrideApplication.create(configuration, components);
+var application = StrideApplication.create(configuration, components);
 ```
 
 `OrderResource`, `AuditFilter`, `MetricsServlet` and `Orders` stand for classes of your own.
@@ -222,7 +231,7 @@ public final class GreetingResource {
 ```
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .resource(new GreetingResource(greetings))
         .build();
 ```
@@ -236,7 +245,7 @@ Resource instances are served by the Jersey service. They are not served when `s
 filters under one name throws `IllegalArgumentException`.
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .filter("audit", new AuditFilter(auditLog))
         .build();
 ```
@@ -250,10 +259,12 @@ entry supplies the settings:
 import io.descoped.stride.application.config.Filter;
 import io.descoped.stride.application.config.Filters;
 
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
         .filters(Filters.builder()
-                .filter(Filter.builder("audit").order(500).pathSpec("/orders/*")))
+                .filter(Filter.builder("audit")
+                        .order(500)
+                        .pathSpec("/orders/*")))
         .build();
 ```
 
@@ -301,13 +312,14 @@ throws `IllegalArgumentException`.
 import io.descoped.stride.application.config.Servlet;
 import io.descoped.stride.application.config.Servlets;
 
-Components components = Components.builder()
+var components = Components.builder()
         .servlet("hello", new HelloServlet("hi there"))
         .build();
 
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
-        .servlets(Servlets.builder().servlet(Servlet.builder("hello").pathSpec("/hello")))
+        .servlets(Servlets.builder()
+                .servlet(Servlet.builder("hello").pathSpec("/hello")))
         .build();
 ```
 
@@ -346,13 +358,15 @@ public class InjectedResource {
 ```
 
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .service(Prices.class, new Prices(Map.of("tea", 30)))
         .build();
 
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
-        .resources(Resources.builder().resource(Resource.builder("injected").clazz(InjectedResource.class)))
+        .resources(Resources.builder()
+                .resource(Resource.builder("injected")
+                        .clazz(InjectedResource.class)))
         .build();
 ```
 
@@ -367,10 +381,15 @@ Handing in instances is one of two ways. Classes can instead be named in the con
 with HK2 injection (HK2 is the dependency injection library Stride's runtime is built on):
 
 ```java
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var configuration = ApplicationConfiguration.builder()
         .defaults()
-        .resources(Resources.builder().resource(Resource.builder("orders").clazz(OrderResource.class)))
-        .filters(Filters.builder().filter(Filter.builder("audit").clazz(AuditFilter.class).order(500)))
+        .resources(Resources.builder()
+                .resource(Resource.builder("orders")
+                        .clazz(OrderResource.class)))
+        .filters(Filters.builder()
+                .filter(Filter.builder("audit")
+                        .clazz(AuditFilter.class)
+                        .order(500)))
         .build();
 ```
 
@@ -417,7 +436,8 @@ package io.descoped.stride.application.spi;
 
 public interface ApplicationInitializer {
 
-    StrideApplication initialize(ApplicationConfiguration configuration, Components components);
+    StrideApplication initialize(ApplicationConfiguration configuration,
+            Components components);
 
 }
 ```

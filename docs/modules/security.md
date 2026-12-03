@@ -288,7 +288,8 @@ public class IdentityResource {
     @Path("identity")
     public String identity(@Context SecurityContext security) {
         // "alice via Bearer"
-        return security.getUserPrincipal().getName() + " via " + security.getAuthenticationScheme();
+        return security.getUserPrincipal().getName()
+                + " via " + security.getAuthenticationScheme();
     }
 
     @GET
@@ -339,12 +340,16 @@ import io.descoped.stride.application.security.BearerAuthenticationFilter;
 import io.descoped.stride.application.security.JwtTokenVerifier;
 import io.descoped.stride.application.security.SecurityConfiguration;
 
-// the configuration must set security.enabled=true, security.issuer and security.audiences
-ApplicationConfiguration configuration = ApplicationConfiguration.builder().defaults().build();
-SecurityConfiguration settings = SecurityConfiguration.from(configuration);
-JwtTokenVerifier verifier = JwtTokenVerifier.discover(settings);   // reads the issuer's metadata and keys
+// the configuration must set security.enabled=true, security.issuer
+// and security.audiences
+var configuration = ApplicationConfiguration.builder()
+        .defaults()
+        .build();
+var settings = SecurityConfiguration.from(configuration);
+// reads the issuer's metadata and keys
+var verifier = JwtTokenVerifier.discover(settings);
 
-Components components = Components.builder()
+var components = Components.builder()
         .filter("security", new BearerAuthenticationFilter(settings, verifier))
         .build();
 StrideApplication.create(configuration, components).start();
@@ -384,10 +389,12 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import java.io.File;
 
-JWKSet keySet = JWKSet.load(new File("/etc/shop/issuer-keys.json"));   // a JWK Set document (RFC 7517)
-JwtTokenVerifier verifier = JwtTokenVerifier.withKeys(settings, new ImmutableJWKSet<>(keySet.toPublicJWKSet()));
+// a JWK Set document (RFC 7517)
+var keySet = JWKSet.load(new File("/etc/shop/issuer-keys.json"));
+var keys = new ImmutableJWKSet<>(keySet.toPublicJWKSet());
+var verifier = JwtTokenVerifier.withKeys(settings, keys);
 
-Components components = Components.builder()
+var components = Components.builder()
         .filter("security", new BearerAuthenticationFilter(settings, verifier))
         .build();
 ```
@@ -490,17 +497,20 @@ class SecuredIdentityTest {
 
     @RegisterExtension
     static final StrideExtension stride = StrideExtension.builder()
-            .configuration(() -> ApplicationConfiguration.builder().testDefaults()
+            .configuration(() -> ApplicationConfiguration.builder()
+                    .testDefaults()
                     .overrideProperty("security.enabled", "true")
                     .overrideProperty("security.issuer", ISSUER)
                     .overrideProperty("security.audiences", AUDIENCE)
                     .overrideProperty("security.realm", "shop"))
             .components(configuration -> {
-                SecurityConfiguration settings = SecurityConfiguration.from(configuration);
-                JwtTokenVerifier verifier = JwtTokenVerifier.withKeys(settings,
-                        new ImmutableJWKSet<>(new JWKSet(KEY.toPublicJWK())));   // the public half only
+                var settings = SecurityConfiguration.from(configuration);
+                // the public half only
+                var keys = new ImmutableJWKSet<>(new JWKSet(KEY.toPublicJWK()));
+                var verifier = JwtTokenVerifier.withKeys(settings, keys);
+                var filter = new BearerAuthenticationFilter(settings, verifier);
                 return Components.builder()
-                        .filter("security", new BearerAuthenticationFilter(settings, verifier))
+                        .filter("security", filter)
                         .resource(new IdentityResource())
                         .build();
             })
@@ -514,17 +524,28 @@ class SecuredIdentityTest {
         }
     }
 
-    /** A token as the authorization server would issue it (RFC 9068), signed with the test's key. */
-    private static String token(String subject, String... roles) throws JOSEException {
-        Instant now = Instant.now();
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                .issuer(ISSUER).audience(AUDIENCE).subject(subject)
-                .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(300)))
-                .claim("client_id", "test-client").jwtID(UUID.randomUUID().toString())
+    /**
+     * A token as the authorization server would issue it (RFC 9068),
+     * signed with the test's key.
+     */
+    private static String token(String subject, String... roles)
+            throws JOSEException {
+        var now = Instant.now();
+        var claims = new JWTClaimsSet.Builder()
+                .issuer(ISSUER)
+                .audience(AUDIENCE)
+                .subject(subject)
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(300)))
+                .claim("client_id", "test-client")
+                .jwtID(UUID.randomUUID().toString())
                 .claim("roles", List.of(roles))
                 .build();
-        SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
-                .keyID(KEY.getKeyID()).type(new JOSEObjectType("at+jwt")).build(), claims);
+        var header = new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .keyID(KEY.getKeyID())
+                .type(new JOSEObjectType("at+jwt"))
+                .build();
+        var jwt = new SignedJWT(header, claims);
         jwt.sign(new RSASSASigner(KEY));
         return jwt.serialize();
     }
@@ -533,8 +554,10 @@ class SecuredIdentityTest {
     void aValidTokenReachesTheResource(TestClient client) throws Exception {
         String token = token("alice", "reader");
 
-        assertEquals("alice via Bearer",
-                client.get("/identity", "Authorization", "Bearer " + token).expect200Ok().body());
+        var body = client.get("/identity", "Authorization", "Bearer " + token)
+                .expect200Ok()
+                .body();
+        assertEquals("alice via Bearer", body);
     }
 
     @Test
@@ -542,14 +565,19 @@ class SecuredIdentityTest {
         var response = client.get("/identity").response();
 
         assertEquals(401, response.statusCode());
-        assertEquals("Bearer realm=\"shop\"", response.headers().firstValue("WWW-Authenticate").orElseThrow());
+        var challenge = response.headers()
+                .firstValue("WWW-Authenticate")
+                .orElseThrow();
+        assertEquals("Bearer realm=\"shop\"", challenge);
     }
 
     @Test
     void aRoleTheCallerLacksIsForbidden(TestClient client) throws Exception {
         String token = token("alice", "reader");
 
-        assertEquals(403, client.get("/admin", "Authorization", "Bearer " + token).response().statusCode());
+        var response = client.get("/admin", "Authorization", "Bearer " + token)
+                .response();
+        assertEquals(403, response.statusCode());
     }
 }
 ```
@@ -589,15 +617,24 @@ class IdentityResourceTest {
 
     /** Test data: every request comes from alice, who has the role "reader". */
     static final class Alice extends HttpFilter {
-        private final TokenPrincipal alice = new TokenPrincipal("alice", Set.of("orders:read"), Set.of("reader"));
+        private final TokenPrincipal alice = new TokenPrincipal(
+                "alice", Set.of("orders:read"), Set.of("reader"));
 
         @Override
-        protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+        protected void doFilter(HttpServletRequest request,
+                HttpServletResponse response, FilterChain chain)
                 throws IOException, ServletException {
             chain.doFilter(new HttpServletRequestWrapper(request) {
-                @Override public Principal getUserPrincipal() { return alice; }
-                @Override public String getAuthType() { return "Bearer"; }
-                @Override public boolean isUserInRole(String role) { return alice.roles().contains(role); }
+                @Override
+                public Principal getUserPrincipal() { return alice; }
+
+                @Override
+                public String getAuthType() { return "Bearer"; }
+
+                @Override
+                public boolean isUserInRole(String role) {
+                    return alice.roles().contains(role);
+                }
             }, response);
         }
     }
@@ -612,7 +649,8 @@ class IdentityResourceTest {
 
     @Test
     void theResourceSeesTheCaller(TestClient client) {
-        assertEquals("alice via Bearer", client.get("/identity").expect200Ok().body());
+        var body = client.get("/identity").expect200Ok().body();
+        assertEquals("alice via Bearer", body);
     }
 
     @Test
@@ -633,8 +671,10 @@ as name and value pairs:
 static final StrideExtension stride = StrideExtension.builder()
         .configuration(() -> MyApplication.configuration()
                 .overrideProperty("security.enabled", "true")
-                .overrideProperty("security.issuer", "https://identity.example.com/realms/shop")
-                .overrideProperty("security.audiences", "https://api.example.com")
+                .overrideProperty("security.issuer",
+                        "https://identity.example.com/realms/shop")
+                .overrideProperty("security.audiences",
+                        "https://api.example.com")
                 .overrideProperty("security.realm", "shop"))
         .components(MyApplication::components)
         .build();
@@ -644,12 +684,14 @@ void aRequestWithoutATokenGetsAChallenge(TestClient client) {
     var response = client.get("/orders").response();
 
     assertEquals(401, response.statusCode());
-    assertEquals("Bearer realm=\"shop\"", response.headers().firstValue("WWW-Authenticate").orElseThrow());
+    assertEquals("Bearer realm=\"shop\"",
+            response.headers().firstValue("WWW-Authenticate").orElseThrow());
 }
 
 @Test
 void aValidTokenReachesTheResource(TestClient client) {
-    String token = tokenFromTheAuthorizationServer();   // the test's own way to get a token
+    // the test's own way to get a token
+    String token = tokenFromTheAuthorizationServer();
     client.get("/orders", "Authorization", "Bearer " + token).expect200Ok();
 }
 ```

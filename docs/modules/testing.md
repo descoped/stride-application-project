@@ -84,16 +84,20 @@ class GreetingApplicationTest {
 
     @RegisterExtension
     static final StrideExtension stride = StrideExtension.builder()
-            .configuration(() -> GreetingApplication.configuration().overrideProperty("greeting.salutation", "Hei"))
+            .configuration(() -> GreetingApplication.configuration()
+                    .overrideProperty("greeting.salutation", "Hei"))
             .components(GreetingApplication::components)
             .build();
 
     @Test
     void greetsByNameWithTheConfiguredSalutation(TestClient client) {
-        var response = client.get("/greetings/Ada").expect200Ok().response();
+        var response = client.get("/greetings/Ada")
+                .expect200Ok()
+                .response();
 
         assertEquals("{\"message\":\"Hei, Ada!\"}", response.body());
-        assertEquals("application/json", response.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals("application/json",
+                response.headers().firstValue("Content-Type").orElseThrow());
     }
 
     @Test
@@ -149,7 +153,9 @@ class OrderTest {
 
     @RegisterExtension
     static final StrideExtension stride = StrideExtension.builder()
-            .components(() -> Components.builder().resource(new OrderResource(new FakeOrders())).build())
+            .components(() -> Components.builder()
+                    .resource(new OrderResource(new FakeOrders()))
+                    .build())
             .build();
 
     @Test
@@ -171,7 +177,9 @@ throws `NullPointerException`.
 ```java
 @RegisterExtension
 static final StrideExtension stride = StrideExtension.builder()
-        .components(() -> Components.builder().resource(new OrderResource(new FakeOrders())).build())
+        .components(() -> Components.builder()
+                .resource(new OrderResource(new FakeOrders()))
+                .build())
         .timeout(Duration.ofMillis(500))
         .build();
 ```
@@ -204,7 +212,9 @@ class CounterTest {
 
     @RegisterExtension
     final StrideExtension stride = StrideExtension.builder()
-            .components(() -> Components.builder().resource(new CountResource()).build())
+            .components(() -> Components.builder()
+                    .resource(new CountResource())
+                    .build())
             .build();
 
     @RepeatedTest(3)
@@ -243,11 +253,13 @@ With an extension built with
 
 ```java
 @Test
-void theApplicationHasTheGivenConfiguration(TestClient client, TestApplication application) {
-    ApplicationConfiguration configuration =
-            application.getServiceLocator().getService(ApplicationConfiguration.class);
+void theApplicationHasTheGivenConfiguration(TestClient client,
+        TestApplication application) {
+    ApplicationConfiguration configuration = application.getServiceLocator()
+            .getService(ApplicationConfiguration.class);
 
-    assertEquals("configured", configuration.requireString("application.alias"));
+    assertEquals("configured",
+            configuration.requireString("application.alias"));
     assertTrue(application.getLocalPort() > 0);
 }
 ```
@@ -285,7 +297,8 @@ checks them: an odd number of strings, or a name it reserves for itself such as 
 client.get("/identity", "Authorization", "Bearer " + token).expect200Ok();
 
 var response = client.options("/price/tea",
-        "Origin", "https://app.example.test", "Access-Control-Request-Method", "GET").response();
+        "Origin", "https://app.example.test",
+        "Access-Control-Request-Method", "GET").response();
 ```
 
 `postJson` and `postForm` set the `Content-Type` to `application/json` and `application/x-www-form-urlencoded`.
@@ -327,7 +340,8 @@ message names the method and the path, for example `GET /greeting/never failed: 
 happened: a `java.net.http.HttpTimeoutException` for a timeout, another `IOException` otherwise.
 
 ```java
-TestClientException failure = assertThrows(TestClientException.class, () -> client.get("/greeting/never"));
+var failure = assertThrows(TestClientException.class,
+        () -> client.get("/greeting/never"));
 
 assertInstanceOf(HttpTimeoutException.class, failure.getCause());
 ```
@@ -344,7 +358,8 @@ status code and return the helper, so calls chain. When the status differs, the 
 `AssertionError` whose message contains the response body.
 
 ```java
-assertEquals("post [eggs]", client.post("/notes", "eggs").expect201Created().body());
+assertEquals("post [eggs]",
+        client.post("/notes", "eggs").expect201Created().body());
 
 ResponseHelper<String> removed = client.delete("/notes/missing");
 assertEquals(400, removed.expectAnyOf(404, 400).statusCode());
@@ -358,7 +373,8 @@ For a status that has no method of its own, use `expectAnyOf` with one or more c
 ```java
 var response = client.get("/greetings/Ada").expect200Ok().response();
 
-assertEquals("application/json", response.headers().firstValue("Content-Type").orElseThrow());
+assertEquals("application/json",
+        response.headers().firstValue("Content-Type").orElseThrow());
 ```
 
 ### JSON bodies
@@ -367,7 +383,8 @@ assertEquals("application/json", response.headers().firstValue("Content-Type").o
 text. Compare it as a string, as the sample test does, or parse it with the JSON library your application uses.
 
 ```java
-assertEquals("{\"message\":\"Hei, Ada!\"}", client.get("/greetings/Ada").expect200Ok().body());
+assertEquals("{\"message\":\"Hei, Ada!\"}",
+        client.get("/greetings/Ada").expect200Ok().body());
 ```
 
 ## Control the lifecycle yourself
@@ -388,15 +405,16 @@ class GreetingLifecycleTest {
 
     @Test
     void answersOnceStarted() {
-        ApplicationConfiguration.Builder configuration = GreetingApplication.configuration();
+        ApplicationConfiguration.Builder configuration =
+                GreetingApplication.configuration();
 
-        try (TestApplication application = new TestApplication.Builder()
+        try (var application = new TestApplication.Builder()
                 .configuration(configuration)
                 .components(GreetingApplication::components)
                 .build()) {
             application.start();
 
-            try (TestClient client = TestClient.create(application)) {
+            try (var client = TestClient.create(application)) {
                 client.get("/greetings/Ada").expect200Ok();
             }
         }
@@ -417,13 +435,13 @@ closes the connections and cuts off requests still in progress.
 The lifecycle methods are those of `StrideApplication`:
 
 ```java
-try (TestApplication application = new TestApplication.Builder()
+try (var application = new TestApplication.Builder()
         .configuration(ApplicationConfiguration.builder().testDefaults())
         .build()) {
-    application.activate();                        // the application's services, not the server
+    application.activate();  // the application's services, not the server
     assertEquals(-1, application.getLocalPort());  // nothing listens yet
 
-    application.start();                           // the server and the listener
+    application.start();  // the server and the listener
     assertTrue(application.getLocalPort() > 0);
 }
 ```
@@ -436,10 +454,12 @@ A test runs the application at the root, whatever the configuration says. To run
 it on the builder. The test still writes its paths without it:
 
 ```java
-try (TestApplication application = new TestApplication.Builder().contextPath("/api").build()) {
+try (var application = new TestApplication.Builder()
+        .contextPath("/api")
+        .build()) {
     application.start();
 
-    try (TestClient client = TestClient.create(application)) {
+    try (var client = TestClient.create(application)) {
         client.get("/ping").expect200Ok();     // sent to /api/ping
     }
 }
@@ -454,7 +474,8 @@ try (TestApplication application = new TestApplication.Builder().contextPath("/a
 
 ```java
 int port = application.getLocalPort();
-TestClient client = TestClient.create(uri -> "http://localhost:" + port + uri, Duration.ofSeconds(5));
+var client = TestClient.create(uri -> "http://localhost:" + port + uri,
+        Duration.ofSeconds(5));
 ```
 
 `TestApplication.testURL(String)` returns `http://<host>:<port><context path><uri>`, with the host and the
