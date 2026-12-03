@@ -16,12 +16,13 @@ export const site = createStaticSite({
 initServerLoader(site.loader, site.rendering)
 
 /** The collections that hold documentation pages, in the order the sidebar shows them */
-export const docCollections = ['docs', 'modules'] as const
+export const docCollections = ['docs', 'guides', 'modules'] as const
 export type DocCollection = (typeof docCollections)[number]
 
 /** The sidebar's heading of each collection */
 const groupOf: Record<DocCollection, string> = {
   docs: 'Documentation',
+  guides: 'Guides',
   modules: 'Modules',
 }
 
