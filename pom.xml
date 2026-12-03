@@ -34,6 +34,28 @@
     </scm>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- CI's snapshot job calls these from the command line at the root, which inherits nothing from
+                     stride-application-parent: pinned here too, so Renovate keeps them current. -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-source-plugin</artifactId>
+                    <version>3.4.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-help-plugin</artifactId>
+                    <version>3.6.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>versions-maven-plugin</artifactId>
+                    <version>2.25.3</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
         <plugins>
             <!-- Release (by hand, never from CI): mvn release:prepare release:perform -P central,sign,secrets
                  See the `central` profile in stride-application-parent/pom.xml. -->

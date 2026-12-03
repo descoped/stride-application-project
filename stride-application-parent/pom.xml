@@ -74,14 +74,17 @@
         </developer>
     </developers>
 
-    <!-- Snapshots go to the Central Portal snapshot repository; releases go through the Central Portal by
-         central-publishing-maven-plugin (profile `central`). Server id `central` holds the Portal user token. -->
-    <distributionManagement>
-        <snapshotRepository>
-            <id>central</id>
-            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-        </snapshotRepository>
-    </distributionManagement>
+    <!-- SNAPSHOTs are read from Descoped's public SNAPSHOT repository; Maven Central stays the implicit default for
+         releases. Never the id `descoped-snapshots` here: that server holds the publishing token. -->
+    <repositories>
+        <repository>
+            <id>descoped-snapshots-public</id>
+            <url>https://maven.descoped.io/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+        </repository>
+    </repositories>
 
     <!-- The root POM has a copy for the release plugin: change both together. -->
     <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
@@ -325,17 +328,39 @@
     </dependencyManagement>
 
     <profiles>
-        <!-- Publishing to Maven Central through the Central Portal. Run from the root of the repository.
-             Snapshot (no signing needed): mvn deploy -P central,secrets -pl '!:stride-application-sample'
-             The -pl is required: with the sample in the reactor the build fails before anything is uploaded.
-             Release (by hand, never from CI): mvn release:prepare release:perform -P central,sign,secrets
-             The release plugin is configured in the root POM, where a release is run.
-             A release is uploaded with autoPublish=false and published by hand in the Portal.
-             Dry run without uploading: add -DskipUpload=true -->
+        <!-- Releases to Maven Central only: the enforcer stops a SNAPSHOT at validate, then
+             central-publishing-maven-plugin uploads the bundle to the Portal and waits until it is validated.
+             Nothing is public until Ove presses Publish in the Portal. The defaults publishingServerId `central`
+             (the server in ~/.m2/settings.xml) and waitUntil validated are not written here. The sample sets
+             skipPublishing itself, so it is not in the bundle.
+             The steps: docs/releasing.md. -->
         <profile>
             <id>central</id>
             <build>
                 <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>only-releases-to-central</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireReleaseVersion>
+                                            <message>Only releases go to Maven Central; SNAPSHOTs go to maven.descoped.io (published by CI).</message>
+                                        </requireReleaseVersion>
+                                        <requireReleaseDeps>
+                                            <message>A release has no SNAPSHOT dependency.</message>
+                                        </requireReleaseDeps>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
@@ -480,10 +505,24 @@
                     <version>3.11.0</version>
                 </plugin>
 
+                <!-- Plugins that CI and the release call from the command line, pinned so Renovate keeps them
+                     current. The root POM pins them too, for the root project. -->
                 <plugin>
+                    <!-- Sources for releases (profile central) and SNAPSHOTs (CI's snapshot job). -->
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-source-plugin</artifactId>
                     <version>3.4.0</version>
+                </plugin>
+                <plugin>
+                    <!-- Used by CI's snapshot job (help:evaluate, versions:set). -->
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-help-plugin</artifactId>
+                    <version>3.6.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>versions-maven-plugin</artifactId>
+                    <version>2.25.3</version>
                 </plugin>
 
                 <plugin>
