@@ -1,18 +1,29 @@
 name: Release
 
-# The GitHub release of a version that is already on Maven Central. Run by the owner, by hand, after the Central
-# deployment is published (see docs/releasing.md):
+# A release of a version whose tag v<version> exists (release:prepare made it; see docs/releasing.md), started on the
+# owner's word:
 #
 #   gh workflow run release.yml -f version=1.2.3
 #
-# It publishes the GitHub release for the tag v<version>, with the CHANGELOG section of the version as its notes. It
-# publishes nothing to Maven Central: releases are signed with the owner's GPG key and uploaded from his machine.
+# 1. Maven Central: builds the tag on JDK 25, signs every artifact with the release signing subkey (organization
+#    secrets GPG_SIGNING_KEY and GPG_PASSPHRASE), uploads the bundle with the Central Portal token (CENTRAL_TOKEN_USER,
+#    CENTRAL_TOKEN_PASSWORD) and waits until the Portal has published it (autoPublish). A version already on Central
+#    is not uploaded again.
+# 2. The GitHub release: once the version is on repo1.maven.org, it publishes the release with the CHANGELOG section
+#    of the version as its notes.
+#
+# dry_run builds and signs the Central bundle from master at the given version, checks a signature against the
+# public key on keys.openpgp.org, and uploads and publishes nothing.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: The released version, for example 1.2.3 (the tag is v1.2.3)
+        description: The version, for example 1.2.3 (the tag is v1.2.3)
         required: true
+      dry_run:
+        description: Build and sign the Central bundle from master only; upload and publish nothing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,14 +33,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  github-release:
-    name: GitHub release
+  central:
+    name: Maven Central
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
+    # Longer than the central profile's waitMaxTime (two hours) plus the build
+    timeout-minutes: 150
     env:
       VERSION: ${{ inputs.version }}
+      DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - name: Check the version
         run: |
@@ -37,16 +48,118 @@ jobs:
             echo "::error::version must be like 1.2.3, was '$VERSION'"
             exit 1
           fi
-          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
-
-      # stride-application-core stands for every module: one upload publishes them together.
-      - name: Check that the version is on Maven Central
-        run: |
-          pom="https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/$VERSION/stride-application-core-$VERSION.pom"
-          if ! curl --silent --fail --head --output /dev/null "$pom"; then
-            echo "::error::$VERSION is not on Maven Central yet. Publish the deployment in the Central Portal, wait until it is synced, and run this again."
+          if [ "$DRY_RUN" = true ] && [ "$GITHUB_REF" != refs/heads/master ]; then
+            echo "::error::a dry run builds master: run it with --ref master, not $GITHUB_REF"
             exit 1
           fi
+
+      - name: Is it on Maven Central already
+        id: published
+        run: |
+          pom="https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/$VERSION/stride-application-core-$VERSION.pom"
+          if [ "$DRY_RUN" != true ] && curl --silent --fail --head --output /dev/null "$pom"; then
+            echo "$VERSION is on Maven Central already: nothing to upload"
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: steps.published.outputs.yes != 'true'
+        with:
+          ref: ${{ inputs.dry_run && github.sha || format('refs/tags/v{0}', inputs.version) }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        if: steps.published.outputs.yes != 'true'
+        with:
+          java-version: '25'
+          distribution: temurin
+          # No Maven cache: the signing key and the Portal token are in this job, so its plugins come fresh from
+          # Maven Central, never from a cache another workflow wrote
+
+      - name: The version (dry run)
+        if: inputs.dry_run
+        run: ./mvnw --batch-mode --no-transfer-progress versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false -DprocessAllModules=true
+
+      # The tag was built and tested by release:prepare and by CI on the tag. The signing key and the Portal token
+      # exist only in this step: the key in a keyring under RUNNER_TEMP, the token in settings.xml, which sends it only
+      # to the Portal (repositoryOrigins, credentialScope strict). A dry run gets no token, so it can never upload,
+      # whatever happens to skipUpload.
+      - name: Sign and upload
+        if: steps.published.outputs.yes != 'true'
+        env:
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          CENTRAL_TOKEN_USER: ${{ !inputs.dry_run && secrets.CENTRAL_TOKEN_USER || '' }}
+          CENTRAL_TOKEN_PASSWORD: ${{ !inputs.dry_run && secrets.CENTRAL_TOKEN_PASSWORD || '' }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$GPG_SIGNING_KEY" | gpg --batch --import
+          unset GPG_SIGNING_KEY
+          cat > "$RUNNER_TEMP/settings.xml" <<'XML'
+          <settings>
+            <servers>
+              <server>
+                <id>central</id>
+                <username>${env.CENTRAL_TOKEN_USER}</username>
+                <password>${env.CENTRAL_TOKEN_PASSWORD}</password>
+                <repositoryOrigins>
+                  <repositoryOrigin>https://central.sonatype.com</repositoryOrigin>
+                </repositoryOrigins>
+              </server>
+            </servers>
+          </settings>
+          XML
+          upload=()
+          [ "$DRY_RUN" = true ] && upload=(-DskipUpload=true)
+          ./mvnw --batch-mode --no-transfer-progress --settings "$RUNNER_TEMP/settings.xml" \
+            -Dmaven.repository.credentialScope=strict -P central,sign -DskipTests "${upload[@]}" deploy
+
+      - name: The bundle (dry run)
+        if: inputs.dry_run
+        run: |
+          # The plugin bundles in the first module it publishes: the root only aggregates and never runs it
+          bundle=stride-application-parent/target/central-publishing/central-bundle.zip
+          unzip -q "$bundle" -d "$RUNNER_TEMP/bundle"
+          echo "$(find "$RUNNER_TEMP/bundle" -type f | wc -l) files, $(find "$RUNNER_TEMP/bundle" -name '*.asc' | wc -l) signatures"
+          # Every artifact (jar, sources, Javadoc, POM) has its signature
+          unsigned=$(find "$RUNNER_TEMP/bundle" -type f ! -name '*.asc' ! -name '*.md5' ! -name '*.sha1' \
+            -exec sh -c '[ -f "$1.asc" ] || echo "$1"' _ {} \;)
+          if [ -n "$unsigned" ]; then
+            echo "::error::not signed: $unsigned"
+            exit 1
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/verify"
+          mkdir -m 700 "$GNUPGHOME"
+          curl --silent --fail https://keys.openpgp.org/vks/v1/by-fingerprint/91AC8EF67A3C2615B47B68C7D25CC8C8B6DAF1D4 \
+            | gpg --batch --import
+          jar=$(find "$RUNNER_TEMP/bundle" -name "stride-application-core-$VERSION.jar")
+          gpg --batch --verify "$jar.asc" "$jar"
+
+  github-release:
+    name: GitHub release
+    needs: central
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: The tag
+        run: echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+
+      # Published in the Portal is not yet on repo1.maven.org: the sync takes minutes, at most about half an hour
+      - name: Wait until the version is on Maven Central
+        run: |
+          pom="https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/$VERSION/stride-application-core-$VERSION.pom"
+          for _ in $(seq 60); do
+            curl --silent --fail --head --output /dev/null "$pom" && exit 0
+            sleep 60
+          done
+          echo "::error::$VERSION is not on repo1.maven.org after an hour: check the deployment in the Central Portal, then run this again"
+          exit 1
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
