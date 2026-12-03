@@ -392,16 +392,20 @@
                         <artifactId>central-publishing-maven-plugin</artifactId>
                         <extensions>true</extensions>
                         <configuration>
-                            <publishingServerId>central</publishingServerId>
+                            <!-- MD5 and SHA-1 only, the checksums Central requires: the default (all) adds SHA-256
+                                 and SHA-512, two more files per artifact on the namespace's monthly file count. -->
+                            <checksums>required</checksums>
+                            <!-- false is the default, written on purpose: a release is published only when Ove
+                                 presses Publish in the Portal, and no plugin update may change that unnoticed. -->
                             <autoPublish>false</autoPublish>
-                            <waitUntil>validated</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>
             </build>
         </profile>
 
-        <!-- Signing, required by Central for releases. -->
+        <!-- Central requires a signature on every file. gpg signs with its default-key (see ~/.m2/NOTES.md);
+             maven-gpg-plugin's sign goal runs at verify by default. -->
         <profile>
             <id>sign</id>
             <build>
@@ -412,7 +416,6 @@
                         <executions>
                             <execution>
                                 <id>sign-artifacts</id>
-                                <phase>verify</phase>
                                 <goals>
                                     <goal>sign</goal>
                                 </goals>
@@ -604,5 +607,30 @@
                 </plugin>
             </plugins>
         </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>enforce</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <!-- central-publishing-maven-plugin does not work on Maven 4 (Central's
+                                     documentation). The upper bound 4.0.0-alpha also refuses Maven 4's alphas,
+                                     betas and release candidates, which [,4) lets through. -->
+                                <requireMavenVersion>
+                                    <version>[3.6.3,4.0.0-alpha)</version>
+                                </requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
 </project>
