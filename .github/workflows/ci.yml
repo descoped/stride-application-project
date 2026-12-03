@@ -32,8 +32,9 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request ends the run it replaces. Runs on master and branches are not cancelled, so
-# a SNAPSHOT upload never stops halfway and every merge gets its own SonarCloud analysis.
+# A newer push to the same pull request ends the run it replaces. A run on master or a branch is never cancelled once
+# it runs, so a SNAPSHOT upload never stops halfway; a run still waiting is replaced by a newer one, which builds,
+# analyses and publishes the newer head.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
