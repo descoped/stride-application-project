@@ -194,6 +194,8 @@ works too.
 - One test class: add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`
 - Into your local repository, for use from another project: `./mvnw install`
 
+How a version is released is in [docs/releasing.md](docs/releasing.md).
+
 The tests run from an IDE as they are, with no extra setup.
 
 ## Contributing

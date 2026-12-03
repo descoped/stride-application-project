@@ -27,6 +27,10 @@ Stride is not Spring or Micronaut, and not a Jakarta EE platform or compliance e
   specification text before implementing; cite the section in the test name or a comment.
 - **Finish what you touch.** No half-wired features, no special cases by class-name string, no assertion-free tests.
 - **Simplicity.** Do not add features, configuration keys, modules or abstractions that were not asked for.
+- **Publishing.** Releases only by the owner, to Maven Central; SNAPSHOTs only from CI to maven.descoped.io. Never
+  add `<distributionManagement>`, and no AWS account ID or CodeArtifact endpoint in any public file (POM, workflow,
+  deployed POM, CI log). Release tags are `v<version>` from 0.1.0; the releases before keep their bare tags. How:
+  [releasing](../docs/releasing.md).
 
 ## Build
 
