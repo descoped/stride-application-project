@@ -43,15 +43,18 @@ public final class GreetingResource {
 <!-- label: GreetingApplication.java -->
 ```java
 public static void main(String[] args) {
-    ApplicationConfiguration configuration = ApplicationConfiguration.builder().defaults().build();
-
-    Greetings greetings = new Greetings(configuration.requireString("greeting.salutation"));
-    Components components = Components.builder()
-            .resource(new GreetingResource(greetings))
+    var configuration = ApplicationConfiguration.builder()
+            .defaults()
             .build();
 
-    StrideApplication application = StrideApplication.create(configuration, components);
-    Runtime.getRuntime().addShutdownHook(new Thread(application::close, "shutdown"));
+    var salutation = configuration.requireString("greeting.salutation");
+    var components = Components.builder()
+            .resource(new GreetingResource(new Greetings(salutation)))
+            .build();
+
+    var application = StrideApplication.create(configuration, components);
+    Runtime.getRuntime().addShutdownHook(
+            new Thread(application::close, "shutdown"));
     application.start();
 }
 ```
@@ -91,18 +94,23 @@ per-request state in a `ScopedValue`, not a `ThreadLocal`. [Threads](/docs/modul
 
 <!-- label: JettyServerService.java, in stride-application-core -->
 ```java
-// Platform threads accept and select; every request is handled on a new virtual thread.
-QueuedThreadPool threadPool = new QueuedThreadPool(jettyConfig.maxThreads(), jettyConfig.minThreads());
+// Platform threads accept and select;
+// every request is handled on a new virtual thread.
+var threadPool = new QueuedThreadPool(
+        jettyConfig.maxThreads(), jettyConfig.minThreads());
 threadPool.setName("stride-jetty");
-threadPool.setVirtualThreadsExecutor(VirtualThreads.perTaskExecutor("stride-http-"));
+threadPool.setVirtualThreadsExecutor(
+        VirtualThreads.perTaskExecutor("stride-http-"));
 ```
 
 <!-- label: VirtualThreads.java, in stride-application-core -->
 ```java
 public static Executor perTaskExecutor(String namePrefix) {
-    ThreadFactory factory = Thread.ofVirtual()
+    var factory = Thread.ofVirtual()
             .name(namePrefix, 0)
-            .uncaughtExceptionHandler((thread, e) -> log.warn("Unhandled exception on thread {}", thread.getName(), e))
+            .uncaughtExceptionHandler((thread, e) ->
+                    log.warn("Unhandled exception on thread {}",
+                            thread.getName(), e))
             .factory();
     return task -> factory.newThread(task).start();
 }
@@ -117,19 +125,21 @@ objects, offer it with `service(..)` and take it with `@Inject`. Both ways work 
 
 <!-- label: By hand -->
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .resource(new PriceResource(prices))
         .build();
 ```
 
 <!-- label: Through HK2: Jersey creates PriceResource and injects Prices -->
 ```java
-Components components = Components.builder()
+var components = Components.builder()
         .service(Prices.class, prices)
         .build();
-ApplicationConfiguration configuration = ApplicationConfiguration.builder()
+var priceResource = Resource.builder("prices")
+        .clazz(PriceResource.class);
+var configuration = ApplicationConfiguration.builder()
         .defaults()
-        .resources(Resources.builder().resource(Resource.builder("prices").clazz(PriceResource.class)))
+        .resources(Resources.builder().resource(priceResource))
         .build();
 ```
 
@@ -171,13 +181,16 @@ class GreetingApplicationTest {
 
     @RegisterExtension
     static final StrideExtension stride = StrideExtension.builder()
-            .configuration(() -> GreetingApplication.configuration().overrideProperty("greeting.salutation", "Hei"))
+            .configuration(() -> GreetingApplication.configuration()
+                    .overrideProperty("greeting.salutation", "Hei"))
             .components(GreetingApplication::components)
             .build();
 
     @Test
     void greetsByNameWithTheConfiguredSalutation(TestClient client) {
-        var response = client.get("/greetings/Ada").expect200Ok().response();
+        var response = client.get("/greetings/Ada")
+                .expect200Ok()
+                .response();
 
         assertEquals("{\"message\":\"Hei, Ada!\"}", response.body());
     }
