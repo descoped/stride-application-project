@@ -27,13 +27,15 @@ A release is these things, in this order:
    Never published: the root aggregator `stride-application-project` (its deploy is skipped) and
    `stride-application-sample` (it sets `skipPublishing` and `maven.deploy.skip`).
 2. **The GitHub release** for the tag `v<version>`, for example `v0.1.1`, with the version's section of
-   `CHANGELOG.md` as its notes. The `Release` workflow publishes it once the version is on Central.
+   `CHANGELOG.md` as its notes. A second run of the `Release` workflow (step `github-release`) publishes it once the
+   version is on Central.
 
 The tag is the version with a `v`. The releases before 0.1.0 keep their tags without one (`0.0.1` to `0.0.23`).
 
 ## Before a release
 
-- `master` is green: CI (build and tests on JDK 25) and the SonarCloud analysis.
+- `master` is green: CI (build and tests on JDK 25) and the SonarCloud analysis. The release runs no tests
+  after `release:prepare`.
 - `CHANGELOG.md` has a section `## <version>`, which becomes the GitHub release's notes. Write it for the people who
   use the library: a sentence on what the release brings, the highlights and why they matter, what to do when
   upgrading from the last version, and the main fixes in a line each. Leave out internals; the commits and the docs
@@ -65,25 +67,36 @@ next=0.1.2-SNAPSHOT    # the development version after it
 ```
 
 It builds and tests on JDK 25, commits the release version, tags it `v$version`, commits the next SNAPSHOT and
-pushes both commits and the tag to `master` (a protected `master` needs a bypass for the owner). The tag push
-runs CI on the tag. `release:clean` removes the files it leaves (`release.properties`, `pom.xml.releaseBackup`).
+pushes both commits and the tag to `master` (a protected `master` needs a bypass for the owner). This is the
+release's only test run: its commits carry `[skip ci]`, and CI doesn't run on tags. The next SNAPSHOT goes to
+maven.descoped.io with the next push to `master`. `release:clean` removes the files it leaves
+(`release.properties`, `pom.xml.releaseBackup`).
 
-### 2. Maven Central and the GitHub release
+### 2. Maven Central
 
 ```sh
 gh workflow run release.yml -f version="${version:?}"
 gh run watch
 ```
 
-The `Release` workflow (`.github/workflows/release.yml`):
+The `Release` workflow (`.github/workflows/release.yml`) checks out the tag `v$version` and builds it on JDK 25
+with the profiles `central` and `sign`, without tests: every artifact is signed with the release signing subkey, and
+the bundle (100 files) is uploaded to the Central Portal. The job waits until the Portal has validated it, a few
+minutes, so a rejected bundle fails the run. The Portal then publishes it by itself (`autoPublish`), in 10 to 60
+minutes, with no runner waiting. Publishing is final: a version on Central can never be changed or removed. A version
+already on Central is not uploaded again.
 
-1. checks out the tag `v$version` and builds it on JDK 25 with the profiles `central` and `sign`: every artifact
-   is signed with the release signing subkey, and the bundle (100 files) is uploaded to the Central Portal,
-   which validates and publishes it (`autoPublish`); the job waits until it is published, at most two hours.
-   Publishing is final: a version on Central can never be changed or removed. A version already on Central is not
-   uploaded again;
-2. waits until `$version` is on `repo1.maven.org` (the sync takes minutes, at most about half an hour);
-3. publishes the GitHub release `v$version` with the section `## $version` of `CHANGELOG.md` as its notes.
+### 3. The GitHub release
+
+Once the version is on Maven Central:
+
+```sh
+curl -sfI "https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/$version/stride-application-core-$version.pom"
+gh workflow run release.yml -f version="${version:?}" -f step=github-release
+```
+
+The step `github-release` checks that `$version` is on `repo1.maven.org` and fails at once if not (run it again
+later), then publishes the GitHub release `v$version` with the section `## $version` of `CHANGELOG.md` as its notes.
 
 The build is reproducible (`project.build.outputTimestamp`): the jars are the bytes a rebuild of the tag on JDK
 25 gives.
@@ -98,11 +111,11 @@ Then set the version in the README's install section to the new release.
   and in what state? Find the cause and fix it, drop a failed deployment, then run the workflow again. A `401` means
   the Portal token in `CENTRAL_TOKEN_USER` and `CENTRAL_TOKEN_PASSWORD` was not sent or is no longer valid; a
   signature Central rejects, that `keys.openpgp.org` does not serve the subkey (or the owner's user ID).
-- **The Maven Central job times out** (the Portal had not published the deployment within two hours): never run it
-  again before looking in the Portal under Deployments. A deployment still publishing finishes by itself; once the
-  version is on Central, a rerun skips the upload and goes on to the GitHub release.
+- **The version is not on Central an hour after the step `central`**: never run that step again before looking in
+  the Portal under Deployments. A deployment still publishing finishes by itself; a second upload would count against
+  the monthly file count. Once the version is on Central, the step `central` skips the upload.
 - **A tag was pushed but nothing is published**: fix forward, or delete the tag and revert the release commits, only
   while nothing for the version is on Central.
-- **The GitHub release fails**: fix the cause and run the workflow again; it skips Central once the version is
-  there, and updates a release it created already. It reads the CHANGELOG from the tag, so if the tag has no section
+- **The GitHub release fails**: fix the cause and run the step `github-release` again; it updates a release it
+  created already. It reads the CHANGELOG from the tag, so if the tag has no section
   for the version, create the release by hand: `gh release create v<version> --verify-tag` with the notes.
