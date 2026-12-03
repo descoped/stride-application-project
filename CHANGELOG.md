@@ -13,6 +13,9 @@ What changes for an application built on Stride. Changes that only concern Strid
   [3.1.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.1.0) and
   [3.2.0](https://github.com/descoped/dynamic-configuration/releases/tag/v3.2.0) release notes. It brings no
   new jars.
+- **nimbus-jose-jwt 10.11** (was 10.10), in `stride-application-security`. It adds a module descriptor for Java 23
+  and newer and accepts EC keys with curve names it does not support; token verification is unchanged. It brings
+  no new jars.
 - **SNAPSHOTs are published** to `https://maven.descoped.io/`: `0.1.1-SNAPSHOT` from `master`, after every green
   build. They were not published before. See
   [SNAPSHOTs](https://github.com/descoped/stride-application-project/blob/master/README.md#snapshots) in the README.
