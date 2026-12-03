@@ -1,0 +1,31 @@
+{
+  "name": "stride-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "check-links": "node scripts/check-links.mjs"
+  },
+  "dependencies": {
+    "@krantho/config": "^1.1.4",
+    "@krantho/schema": "^1.1.4",
+    "@krantho/seo": "^1.1.4",
+    "@krantho/static": "^1.1.4",
+    "@krantho/ui-react": "^1.1.4",
+    "@plausible-analytics/tracker": "^0.4.7",
+    "github-slugger": "^2.0.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shiki": "^4.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
