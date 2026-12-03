@@ -2,7 +2,7 @@
 // page and a heading that exist, and every link to a file of the repository on GitHub names a file that exists in the
 // checkout. Exits with 1 and lists what is broken. Run after `pnpm build`, from site/.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const OUT = 'out'
 const REPOSITORY = 'https://github.com/descoped/stride-application-project/blob/master/'
@@ -31,7 +31,9 @@ for (const page of pages) {
     }
     if (/^([a-z][a-z0-9+.-]*:)/i.test(href) || href.startsWith('/_next/') || href.startsWith('/icon.svg')) continue
     const [path, anchor] = href.split('#')
-    const target = path === '' ? page : join(OUT, path, path.endsWith('/') ? 'index.html' : '')
+    // An absolute path is under out/; a relative one is resolved against the page's own folder
+    const base = path.startsWith('/') ? OUT : dirname(page)
+    const target = path === '' ? page : join(base, path, path.endsWith('/') ? 'index.html' : '')
     if (!existsSync(target) || statSync(target).isDirectory()) broken.push(`${page}: ${href}`)
     else if (anchor && !(ids.get(target) ?? new Set()).has(anchor)) broken.push(`${page}: ${href}`)
   }
