@@ -4,13 +4,13 @@ Releases are made **only by the owner, or on his explicit word**, and go only to
 to Central: the Portal limits monthly publishing, and the `central` profile refuses a SNAPSHOT version or a SNAPSHOT
 dependency.
 
-SNAPSHOTs go only to Descoped's AWS CodeArtifact repository, read publicly at `https://maven.descoped.io/`, for
-development across repositories. CI's `snapshot` job publishes them after a green build:
+Everything is published from `master` only. SNAPSHOTs go only to Descoped's AWS CodeArtifact repository, read
+publicly at `https://maven.descoped.io/`, for development across repositories. CI's `snapshot` job publishes them
+after a green build on `master`:
 
-- a push to `master` publishes the current `X.Y.Z-SNAPSHOT`;
-- a run by hand on another branch (`gh workflow run ci.yml --ref <branch>`) publishes `X.Y.Z-<branch>-SNAPSHOT`, so
-  it never replaces `master`'s;
-- a pull request or a tag publishes nothing.
+- a push to `master` publishes the current `X.Y.Z-SNAPSHOT`, and so does a run by hand on `master`
+  (`gh workflow run ci.yml --ref master`, after a release, whose commits start no CI);
+- another branch, a pull request or a tag publishes nothing.
 
 The POMs have no `<distributionManagement>`, so `deploy` without a target fails, and a release version can never go
 to maven.descoped.io. The job names the target on its command line (`-DaltSnapshotDeploymentRepository`, SNAPSHOTs

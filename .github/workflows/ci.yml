@@ -2,8 +2,8 @@ name: CI
 
 # Built on JDK 25, the baseline: every build compiles with `release 25`, so the bytecode does not depend on the JDK,
 # and 25 is the oldest runtime users have. Pull requests: build and tests. Pushes to master add coverage and the
-# SonarCloud analysis. After a green build on master (or a run by hand on a branch) the `snapshot` job publishes
-# SNAPSHOTs to maven.descoped.io. Nothing goes to Maven Central from this workflow: releases go through the Release
+# SonarCloud analysis. After a green build on master (a push, or a run by hand there) the `snapshot` job publishes
+# SNAPSHOTs to maven.descoped.io; another branch, a pull request or a tag publishes nothing. Nothing goes to Maven Central from this workflow: releases go through the Release
 # workflow (RELEASING.md).
 on:
   push:
@@ -33,7 +33,7 @@ on:
       - 'site/**'
       - '.github/workflows/pages.yml'
       - 'CNAME'
-  # SNAPSHOTs of another branch: gh workflow run ci.yml --ref <branch>
+  # To run it by hand: on any branch it builds and tests; only on master does it publish a SNAPSHOT.
   workflow_dispatch:
 
 permissions:
@@ -80,19 +80,21 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
         run: ./mvnw --batch-mode --no-transfer-progress verify -P coverage,sonar -DskipTests
 
-  # A safeguard: the release plugin's commits carry [skip ci], but should a release version still be built on master
-  # (a run by hand), the job skips the deploy and takes no credentials.
+  # SNAPSHOTs from master only, on a push or a run by hand there (after a release, whose commits start no CI).
+  # Never from another branch, never on a pull request. A safeguard: the release plugin's commits carry [skip ci], but
+  # should a release version still be built on master (a run by hand), the job skips the deploy and takes no
+  # credentials.
   snapshot:
     name: Publish SNAPSHOTs
     needs: build
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/master')
-      || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/'))
+      github.ref == 'refs/heads/master'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Two runs on one branch never interleave their uploads of maven-metadata.xml.
+    # Two runs never interleave their uploads of maven-metadata.xml.
     concurrency:
-      group: snapshot-${{ github.ref }}
+      group: snapshot
       cancel-in-progress: false
     permissions:
       id-token: write
@@ -107,19 +109,6 @@ jobs:
           java-version: '25'
           distribution: temurin
           cache: maven
-
-      # Another branch publishes X.Y.Z-<branch>-SNAPSHOT, so it never replaces master's. The branch name comes in
-      # through env and is never interpolated into the script. processAllModules: the modules' parent is
-      # stride-application-parent, not this root aggregator, so without it only the root and the parent change.
-      - name: Branch version
-        if: github.ref != 'refs/heads/master'
-        env:
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
-          name=$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9.' '-')
-          ./mvnw --batch-mode --no-transfer-progress versions:set -DgenerateBackupPoms=false -DprocessAllModules=true \
-            -DnewVersion="${version%-SNAPSHOT}-${name}-SNAPSHOT"
 
       - name: Only a SNAPSHOT
         id: version
@@ -182,7 +171,8 @@ jobs:
           XML
           # The target is named here and applies to SNAPSHOTs only: a release version has no repository and fails.
           # credentialScope strict sends the token only to the CodeArtifact origin; deployAtEnd uploads nothing
-          # unless every module built; -DskipITs keeps integration tests from running while credentials exist.
-          ./mvnw --batch-mode --no-transfer-progress -Dmaven.repository.credentialScope=strict \
+          # unless every module built; -DskipITs keeps integration tests from running while credentials exist;
+          # --update-snapshots builds on the newest SNAPSHOT of a dependency, never one a restored cache holds.
+          ./mvnw --batch-mode --no-transfer-progress --update-snapshots -Dmaven.repository.credentialScope=strict \
             -DaltSnapshotDeploymentRepository="descoped-snapshots::$url" -DdeployAtEnd=true \
             -DskipTests -DskipITs source:jar-no-fork deploy
