@@ -81,12 +81,14 @@ gh workflow run release.yml -f version="${version:?}"
 gh run watch
 ```
 
-The `Release` workflow (`.github/workflows/release.yml`) checks out the tag `v$version` and builds it on JDK 25
-with the profiles `central` and `sign`, without tests: every artifact is signed with the release signing subkey, and
-the bundle (100 files) is uploaded to the Central Portal. The job waits until the Portal has validated it, a few
-minutes, so a rejected bundle fails the run. The Portal then publishes it by itself (`autoPublish`), in 10 to 60
-minutes, with no runner waiting. Publishing is final: a version on Central can never be changed or removed. A version
-already on Central is not uploaded again.
+The `Release` workflow (`.github/workflows/release.yml`) checks out the tag `v$version` and builds it once on JDK 25
+with the profiles `central` and `sign`, without tests and without an upload: every artifact is signed with the release
+signing subkey. It then checks the bundle with `.github/scripts/check-central-bundle.sh`: the seven published modules
+at `$version` and nothing else, 100 files, every one signed, and one signature against the owner's public key. It
+uploads that very file with the Portal's publisher API (`publishingType=AUTOMATIC`); Maven never gets the Portal
+token. The job waits until the Portal has validated the bundle, a few minutes, so a rejected bundle fails the run. The
+Portal then publishes it by itself, in 10 to 60 minutes, with no runner waiting. Publishing is final: a version on
+Central can never be changed or removed. A version already on Central is not uploaded again.
 
 ### 3. The GitHub release
 
@@ -115,6 +117,9 @@ gh workflow run ci.yml --ref master
 ## If something goes wrong
 
 - **`release:prepare` fails before it pushes**: `./mvnw release:rollback`, fix, and prepare again.
+- **The bundle check fails** (before anything is uploaded): the bundle holds a module, a file or a version it should
+  not, or lacks one. Fix the build. The list of published modules in `.github/scripts/check-central-bundle.sh` is
+  changed only on the owner's word: each module costs a release and 16 files of the monthly budget.
 - **The upload fails, or the Portal rejects the deployment**: never just run it again; every upload may count
   against the monthly file count. First look in the Portal under Deployments: is there a deployment for the version,
   and in what state? Find the cause and fix it, drop a failed deployment, then run the workflow again. A `401` means
