@@ -76,7 +76,25 @@ public final class StrideExtension implements BeforeAllCallback, BeforeEachCallb
     }
 
     /** The application and its client; the store closes it when its class or test is done. */
-    private record Running(TestApplication application, TestClient client) implements AutoCloseable {
+    private static final class Running implements AutoCloseable {
+
+        private final TestApplication application;
+        private final TestClient client;
+
+        // The client is opened here, so the object that closes it is the one that owns it.
+        private Running(TestApplication application, Duration timeout) {
+            this.application = application;
+            this.client = TestClient.create(application, timeout);
+        }
+
+        TestApplication application() {
+            return application;
+        }
+
+        TestClient client() {
+            return client;
+        }
+
         @Override
         public void close() {
             try {
@@ -94,7 +112,7 @@ public final class StrideExtension implements BeforeAllCallback, BeforeEachCallb
                 .build();
         try {
             application.start();
-            return new Running(application, TestClient.create(application, timeout));
+            return new Running(application, timeout);
         } catch (RuntimeException | Error e) {
             // Error is caught on purpose: a start that fails with a linkage or assertion error must not leave
             // the application running either. It is closed and the same throwable is thrown on.
