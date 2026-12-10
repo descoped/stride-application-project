@@ -1,20 +1,23 @@
 name: Release
 
 # A release of a version whose tag v<version> exists (release:prepare made it; see RELEASING.md), started on the
-# owner's word, in two runs, so that no runner waits while Central publishes (10 to 60 minutes):
+# owner's word, from master only, in two runs, so that no runner waits while Central publishes (10 to 60 minutes):
 #
 #   gh workflow run release.yml -f version=1.2.3                          # 1. Maven Central
 #   gh workflow run release.yml -f version=1.2.3 -f step=github-release   # 2. once it is on Maven Central
 #
-# 1. Maven Central: builds the tag on JDK 25, signs every artifact with the release signing subkey (organization
-#    secrets GPG_SIGNING_KEY and GPG_PASSPHRASE), uploads the bundle with the Central Portal token (CENTRAL_TOKEN_USER,
-#    CENTRAL_TOKEN_PASSWORD) and waits until the Portal has validated it; the Portal then publishes it by itself
-#    (autoPublish). A version already on Central is not uploaded again. No tests: release:prepare ran them.
+# 1. Maven Central: checks the version's CHANGELOG section on the tag, builds the tag on JDK 25 once, signs every
+#    artifact with the release signing subkey (GPG_SIGNING_KEY and GPG_PASSPHRASE), checks the bundle (the published
+#    modules and nothing else, every file signed, a signature against the owner's public key), uploads that very
+#    bundle with the Portal's publisher API and the Central Portal token (CENTRAL_TOKEN_USER, CENTRAL_TOKEN_PASSWORD)
+#    and waits until the Portal has validated it; the Portal then publishes it by itself (publishingType AUTOMATIC).
+#    A version already on Central is not uploaded again. No tests: release:prepare ran them. Only a tag in master's
+#    history is released.
 # 2. The GitHub release: only if the version is on repo1.maven.org (it fails at once if not; run it again later), it
 #    publishes the release with the CHANGELOG section of the version as its notes.
 #
-# dry_run builds and signs the Central bundle from master at the given version, checks a signature against the
-# public key on keys.openpgp.org, and uploads and publishes nothing.
+# dry_run builds, signs and checks the Central bundle from master at the given version, as a release does, and
+# uploads and publishes nothing.
 on:
   workflow_dispatch:
     inputs:
@@ -43,20 +46,21 @@ jobs:
     name: Maven Central
     if: inputs.step == 'central'
     runs-on: ubuntu-latest
-    # The build, the upload and the Portal's validation take a few minutes
-    timeout-minutes: 45
+    # Longer than the build (without a Maven cache) plus the wait for the Portal's validation (at most 30 minutes), so
+    # the step's own message says what happened rather than a cancelled job
+    timeout-minutes: 60
     env:
       VERSION: ${{ inputs.version }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
-      - name: Check the version
+      - name: Check the version and the branch
         run: |
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::version must be like 1.2.3, was '$VERSION'"
             exit 1
           fi
-          if [ "$DRY_RUN" = true ] && [ "$GITHUB_REF" != refs/heads/master ]; then
-            echo "::error::a dry run builds master: run it with --ref master, not $GITHUB_REF"
+          if [ "$GITHUB_REF" != refs/heads/master ]; then
+            echo "::error::a release runs from master only: run it with --ref master, not $GITHUB_REF"
             exit 1
           fi
 
@@ -73,7 +77,39 @@ jobs:
         if: steps.published.outputs.yes != 'true'
         with:
           ref: ${{ inputs.dry_run && github.sha || format('refs/tags/v{0}', inputs.version) }}
+          # The whole history, for the check below that the tag is on master
+          fetch-depth: 0
           persist-credentials: false
+
+      # Only what is on master is released: the tag's commit must be in master's history, so a tag made on a
+      # branch that was never merged stops here, before anything is signed.
+      - name: The tag is on master
+        if: steps.published.outputs.yes != 'true' && !inputs.dry_run
+        run: |
+          if ! git merge-base --is-ancestor "refs/tags/v$VERSION" refs/remotes/origin/master; then
+            echo "::error::the tag v$VERSION is not in master's history: only what is on master is released"
+            exit 1
+          fi
+
+      # Before anything is signed or uploaded: what reaches Central gets a GitHub release with these notes after it,
+      # so a version without its CHANGELOG section stops here, not halfway.
+      - name: The version's CHANGELOG section
+        if: steps.published.outputs.yes != 'true'
+        run: |
+          # Read as the GitHub release reads its notes: a heading with nothing under it is no section
+          section="$(awk -v v="$VERSION" '
+            $0 ~ "^## " { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md)"
+          if ! grep -q '[^[:space:]]' <<< "$section"; then
+            # A dry run checks the bundle and the signature, often before the section is written: it only warns
+            if [ "$DRY_RUN" = true ]; then
+              echo "::warning::CHANGELOG.md has no section '## $VERSION' yet; a release of it stops here"
+            else
+              echo "::error::CHANGELOG.md has no section '## $VERSION'; add it on master before release:prepare"
+              exit 1
+            fi
+          fi
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         if: steps.published.outputs.yes != 'true'
@@ -83,65 +119,97 @@ jobs:
           # No Maven cache: the signing key and the Portal token are in this job, so its plugins come fresh from
           # Maven Central, never from a cache another workflow wrote
 
+      # Build-Jdk-Spec records only the major version; the run's summary keeps the exact JDK a rebuild should use
+      - name: The JDK
+        if: steps.published.outputs.yes != 'true'
+        run: |
+          {
+            echo '```'
+            java -version 2>&1
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: The version (dry run)
         if: inputs.dry_run
         run: ./mvnw --batch-mode --no-transfer-progress versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false -DprocessAllModules=true
 
-      # The tag was built and tested by release:prepare; nothing tests it again. The signing key and the Portal token
-      # exist only in this step: the key in a keyring under RUNNER_TEMP, the token in settings.xml, which sends it only
-      # to the Portal (repositoryOrigins, credentialScope strict). A dry run gets no token, so it can never upload,
-      # whatever happens to skipUpload.
-      - name: Sign and upload
+      # The tag was built and tested by release:prepare; nothing tests it again. The signing key exists only in this
+      # step, in a keyring under RUNNER_TEMP. The bundle is built once, without an upload (skipUpload), and checked: the
+      # published modules and nothing else, every file signed, and a signature against the owner's public key. The next
+      # step uploads that very file, so what is checked is what reaches Central. Maven never gets the Portal token.
+      - name: Sign and check the bundle
         if: steps.published.outputs.yes != 'true'
         env:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-          CENTRAL_TOKEN_USER: ${{ !inputs.dry_run && secrets.CENTRAL_TOKEN_USER || '' }}
-          CENTRAL_TOKEN_PASSWORD: ${{ !inputs.dry_run && secrets.CENTRAL_TOKEN_PASSWORD || '' }}
         run: |
           export GNUPGHOME="$RUNNER_TEMP/gnupg"
           mkdir -m 700 "$GNUPGHOME"
           printf '%s\n' "$GPG_SIGNING_KEY" | gpg --batch --import
           unset GPG_SIGNING_KEY
-          cat > "$RUNNER_TEMP/settings.xml" <<'XML'
-          <settings>
-            <servers>
-              <server>
-                <id>central</id>
-                <username>${env.CENTRAL_TOKEN_USER}</username>
-                <password>${env.CENTRAL_TOKEN_PASSWORD}</password>
-                <repositoryOrigins>
-                  <repositoryOrigin>https://central.sonatype.com</repositoryOrigin>
-                </repositoryOrigins>
-              </server>
-            </servers>
-          </settings>
-          XML
-          upload=()
-          [ "$DRY_RUN" = true ] && upload=(-DskipUpload=true)
-          ./mvnw --batch-mode --no-transfer-progress --settings "$RUNNER_TEMP/settings.xml" \
-            -Dmaven.repository.credentialScope=strict -P central,sign -DskipTests "${upload[@]}" deploy
-
-      - name: The bundle (dry run)
-        if: inputs.dry_run
-        run: |
+          trap 'rm -rf "$RUNNER_TEMP/gnupg"' EXIT
+          ./mvnw --batch-mode --no-transfer-progress -P central,sign -DskipTests -DskipUpload=true deploy
           # The plugin bundles in the first module it publishes: the root only aggregates and never runs it
           bundle=stride-application-parent/target/central-publishing/central-bundle.zip
-          unzip -q "$bundle" -d "$RUNNER_TEMP/bundle"
-          echo "$(find "$RUNNER_TEMP/bundle" -type f | wc -l) files, $(find "$RUNNER_TEMP/bundle" -name '*.asc' | wc -l) signatures"
-          # Every artifact (jar, sources, Javadoc, POM) has its signature
-          unsigned=$(find "$RUNNER_TEMP/bundle" -type f ! -name '*.asc' ! -name '*.md5' ! -name '*.sha1' \
-            -exec sh -c '[ -f "$1.asc" ] || echo "$1"' _ {} \;)
-          if [ -n "$unsigned" ]; then
-            echo "::error::not signed: $unsigned"
+          .github/scripts/check-central-bundle.sh "$bundle" "$VERSION" signed
+          # A signature checks against the owner's public key on keys.openpgp.org, in a keyring of its own
+          (
+            export GNUPGHOME="$RUNNER_TEMP/verify"
+            mkdir -m 700 "$GNUPGHOME"
+            curl --silent --fail https://keys.openpgp.org/vks/v1/by-fingerprint/91AC8EF67A3C2615B47B68C7D25CC8C8B6DAF1D4 \
+              | gpg --batch --import
+            unzip -q "$bundle" -d "$RUNNER_TEMP/bundle"
+            jar="$RUNNER_TEMP/bundle/io/descoped/stride/application/stride-application-core/$VERSION/stride-application-core-$VERSION.jar"
+            gpg --batch --verify "$jar.asc" "$jar"
+          )
+          cp "$bundle" "$RUNNER_TEMP/central-bundle.zip"
+
+      # The bundle checked above, uploaded as it is with the Portal's publisher API, published by the Portal once it is
+      # validated (publishingType AUTOMATIC). The step waits until the Portal has validated it, so a rejected bundle
+      # fails the run, but not the 10 to 60 minutes Central takes to publish. The token is read from a file with mode
+      # 600, never from the command line. A dry run never runs this step.
+      - name: Upload to Maven Central
+        if: steps.published.outputs.yes != 'true' && !inputs.dry_run
+        env:
+          CENTRAL_TOKEN_USER: ${{ secrets.CENTRAL_TOKEN_USER }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+        run: |
+          headers="$RUNNER_TEMP/central-headers"
+          token="$(printf '%s:%s' "$CENTRAL_TOKEN_USER" "$CENTRAL_TOKEN_PASSWORD" | base64 -w0)"
+          # Derived from the secrets, so GitHub does not know it: masked, should anything ever print it
+          echo "::add-mask::$token"
+          ( umask 077; printf 'Authorization: Bearer %s\n' "$token" > "$headers" )
+          unset token
+          unset CENTRAL_TOKEN_USER CENTRAL_TOKEN_PASSWORD
+          trap 'rm -f "$headers"' EXIT
+          api=https://central.sonatype.com/api/v1/publisher
+          # Run once per version, so the Portal's reason for a refusal is printed (its body holds no secret: the token
+          # is only in the request's header). Never retried: a second upload would count against the file budget.
+          if ! id="$(curl --silent --show-error --fail-with-body --header @"$headers" \
+              --form "bundle=@$RUNNER_TEMP/central-bundle.zip;type=application/octet-stream" \
+              "$api/upload?publishingType=AUTOMATIC&name=stride-application-$VERSION")"; then
+            echo "::error::The upload failed: $id"
             exit 1
           fi
-          export GNUPGHOME="$RUNNER_TEMP/verify"
-          mkdir -m 700 "$GNUPGHOME"
-          curl --silent --fail https://keys.openpgp.org/vks/v1/by-fingerprint/91AC8EF67A3C2615B47B68C7D25CC8C8B6DAF1D4 \
-            | gpg --batch --import
-          jar=$(find "$RUNNER_TEMP/bundle" -name "stride-application-core-$VERSION.jar")
-          gpg --batch --verify "$jar.asc" "$jar"
+          [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::The Portal answered the upload with no deployment id: $id"; exit 1; }
+          echo "Deployment $id"
+          for _ in $(seq 1 180); do
+            # Asking for the status changes nothing, so a passing network or server error is retried
+            if ! status="$(curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors --request POST \
+                --header @"$headers" "$api/status?id=$id")"; then
+              echo "::error::The status of deployment $id could not be read ($status): look at it in the Central Portal; it carries on there"
+              exit 1
+            fi
+            state="$(jq -r .deploymentState <<< "$status")"
+            case "$state" in
+              PUBLISHING|PUBLISHED) echo "Validated: $state; Central publishes it by itself"; exit 0 ;;
+              FAILED) echo "::error::The Portal refused deployment $id"; jq .errors <<< "$status"; exit 1 ;;
+              PENDING|VALIDATING|VALIDATED) sleep 10 ;;
+              *) echo "::error::The Portal gave deployment $id the state '$state'"; exit 1 ;;
+            esac
+          done
+          echo "::error::Deployment $id was not validated in 30 minutes: look at it in the Central Portal"
+          exit 1
 
   # Step github-release: checked first, so that nothing is built while the version is not on Maven Central
   on-central:
@@ -161,6 +229,10 @@ jobs:
           fi
           if [ "$DRY_RUN" = true ]; then
             echo "::error::a dry run is only for the step central"
+            exit 1
+          fi
+          if [ "$GITHUB_REF" != refs/heads/master ]; then
+            echo "::error::a release runs from master only: run it with --ref master, not $GITHUB_REF"
             exit 1
           fi
           pom="https://repo1.maven.org/maven2/io/descoped/stride/application/stride-application-core/$VERSION/stride-application-core-$VERSION.pom"

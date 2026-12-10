@@ -4,13 +4,13 @@ Releases are made **only by the owner, or on his explicit word**, and go only to
 to Central: the Portal limits monthly publishing, and the `central` profile refuses a SNAPSHOT version or a SNAPSHOT
 dependency.
 
-SNAPSHOTs go only to Descoped's AWS CodeArtifact repository, read publicly at `https://maven.descoped.io/`, for
-development across repositories. CI's `snapshot` job publishes them after a green build:
+Everything is published from `master` only. SNAPSHOTs go only to Descoped's AWS CodeArtifact repository, read
+publicly at `https://maven.descoped.io/`, for development across repositories. CI's `snapshot` job publishes them
+after a green build on `master`:
 
-- a push to `master` publishes the current `X.Y.Z-SNAPSHOT`;
-- a run by hand on another branch (`gh workflow run ci.yml --ref <branch>`) publishes `X.Y.Z-<branch>-SNAPSHOT`, so
-  it never replaces `master`'s;
-- a pull request or a tag publishes nothing.
+- a push to `master` publishes the current `X.Y.Z-SNAPSHOT`, and so does a run by hand on `master`
+  (`gh workflow run ci.yml --ref master`, after a release, whose commits start no CI);
+- another branch, a pull request or a tag publishes nothing.
 
 The POMs have no `<distributionManagement>`, so `deploy` without a target fails, and a release version can never go
 to maven.descoped.io. The job names the target on its command line (`-DaltSnapshotDeploymentRepository`, SNAPSHOTs
@@ -42,9 +42,11 @@ The tag is the version with a `v`. The releases before 0.1.0 keep their tags wit
   hold the detail.
 - The organization secrets the `Release` workflow uses reach this repository: `GPG_SIGNING_KEY` and `GPG_PASSPHRASE`
   (a signing subkey of the owner's key, whose public key with the subkey and the owner's user ID, the email verified
-  there, is on `keys.openpgp.org`), `CENTRAL_TOKEN_USER` and `CENTRAL_TOKEN_PASSWORD` (the Central Portal token). A
-  dry run checks them without uploading: `gh workflow run release.yml --ref master -f version=<version> -f
-  dry_run=true`.
+  there, is on `keys.openpgp.org`), `CENTRAL_TOKEN_USER` and `CENTRAL_TOKEN_PASSWORD` (the Central Portal token).
+  Every run of the workflow, dry or not, refuses any ref but `master`; the `central` step stops before signing if
+  the tag is not in `master`'s history or has no CHANGELOG section for the version (a dry run only warns about the
+  section). A dry run checks the secrets, the bundle and the signature without uploading:
+  `gh workflow run release.yml --ref master -f version=<version> -f dry_run=true`.
 - The Portal's Usage Center (Publishing Settings) has room this month: a release costs 7 of the namespace's
   releases and 100 of its files (each jar module: the jar, sources, Javadoc and POM, each with a signature, an
   MD5 and a SHA-1, 16 files; each `pom` module 4). Read the namespace's row under "Usage by Namespace": it has the
@@ -79,12 +81,14 @@ gh workflow run release.yml -f version="${version:?}"
 gh run watch
 ```
 
-The `Release` workflow (`.github/workflows/release.yml`) checks out the tag `v$version` and builds it on JDK 25
-with the profiles `central` and `sign`, without tests: every artifact is signed with the release signing subkey, and
-the bundle (100 files) is uploaded to the Central Portal. The job waits until the Portal has validated it, a few
-minutes, so a rejected bundle fails the run. The Portal then publishes it by itself (`autoPublish`), in 10 to 60
-minutes, with no runner waiting. Publishing is final: a version on Central can never be changed or removed. A version
-already on Central is not uploaded again.
+The `Release` workflow (`.github/workflows/release.yml`) checks out the tag `v$version` and builds it once on JDK 25
+with the profiles `central` and `sign`, without tests and without an upload: every artifact is signed with the release
+signing subkey. It then checks the bundle with `.github/scripts/check-central-bundle.sh`: the seven published modules
+at `$version` and nothing else, 100 files, every one signed, and one signature against the owner's public key. It
+uploads that very file with the Portal's publisher API (`publishingType=AUTOMATIC`); Maven never gets the Portal
+token. The job waits until the Portal has validated the bundle, a few minutes, so a rejected bundle fails the run. The
+Portal then publishes it by itself, in 10 to 60 minutes, with no runner waiting. Publishing is final: a version on
+Central can never be changed or removed. A version already on Central is not uploaded again.
 
 ### 3. The GitHub release
 
@@ -113,6 +117,9 @@ gh workflow run ci.yml --ref master
 ## If something goes wrong
 
 - **`release:prepare` fails before it pushes**: `./mvnw release:rollback`, fix, and prepare again.
+- **The bundle check fails** (before anything is uploaded): the bundle holds a module, a file or a version it should
+  not, or lacks one. Fix the build. The list of published modules in `.github/scripts/check-central-bundle.sh` is
+  changed only on the owner's word: each module costs a release and 16 files of the monthly budget.
 - **The upload fails, or the Portal rejects the deployment**: never just run it again; every upload may count
   against the monthly file count. First look in the Portal under Deployments: is there a deployment for the version,
   and in what state? Find the cause and fix it, drop a failed deployment, then run the workflow again. A `401` means
