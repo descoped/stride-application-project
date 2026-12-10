@@ -3,8 +3,8 @@ name: CI
 # Built on JDK 25, the baseline: every build compiles with `release 25`, so the bytecode does not depend on the JDK,
 # and 25 is the oldest runtime users have. Pull requests: build and tests. Pushes to master add coverage and the
 # SonarCloud analysis. After a green build on master (a push, or a run by hand there) the `snapshot` job publishes
-# SNAPSHOTs to maven.descoped.io; another branch, a pull request or a tag publishes nothing. Nothing goes to Maven Central from this workflow: releases go through the Release
-# workflow (RELEASING.md).
+# SNAPSHOTs to maven.descoped.io; another branch, a pull request or a tag publishes nothing. Nothing goes to Maven
+# Central from this workflow: releases go through the Release workflow (RELEASING.md).
 on:
   push:
     branches: [master]
