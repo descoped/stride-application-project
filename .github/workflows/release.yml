@@ -46,8 +46,9 @@ jobs:
     name: Maven Central
     if: inputs.step == 'central'
     runs-on: ubuntu-latest
-    # The build, the upload and the Portal's validation take a few minutes
-    timeout-minutes: 45
+    # Longer than the build (without a Maven cache) plus the wait for the Portal's validation (at most 30 minutes), so
+    # the step's own message says what happened rather than a cancelled job
+    timeout-minutes: 60
     env:
       VERSION: ${{ inputs.version }}
       DRY_RUN: ${{ inputs.dry_run }}
@@ -95,7 +96,12 @@ jobs:
       - name: The version's CHANGELOG section
         if: steps.published.outputs.yes != 'true'
         run: |
-          if ! awk -v v="$VERSION" '$0 ~ "^## " && $2 == v { found = 1 } END { exit !found }' CHANGELOG.md; then
+          # Read as the GitHub release reads its notes: a heading with nothing under it is no section
+          section="$(awk -v v="$VERSION" '
+            $0 ~ "^## " { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md)"
+          if ! grep -q '[^[:space:]]' <<< "$section"; then
             # A dry run checks the bundle and the signature, often before the section is written: it only warns
             if [ "$DRY_RUN" = true ]; then
               echo "::warning::CHANGELOG.md has no section '## $VERSION' yet; a release of it stops here"
@@ -141,6 +147,7 @@ jobs:
           mkdir -m 700 "$GNUPGHOME"
           printf '%s\n' "$GPG_SIGNING_KEY" | gpg --batch --import
           unset GPG_SIGNING_KEY
+          trap 'rm -rf "$RUNNER_TEMP/gnupg"' EXIT
           ./mvnw --batch-mode --no-transfer-progress -P central,sign -DskipTests -DskipUpload=true deploy
           # The plugin bundles in the first module it publishes: the root only aggregates and never runs it
           bundle=stride-application-parent/target/central-publishing/central-bundle.zip
@@ -156,7 +163,6 @@ jobs:
             gpg --batch --verify "$jar.asc" "$jar"
           )
           cp "$bundle" "$RUNNER_TEMP/central-bundle.zip"
-          rm -rf "$RUNNER_TEMP/gnupg"
 
       # The bundle checked above, uploaded as it is with the Portal's publisher API, published by the Portal once it is
       # validated (publishingType AUTOMATIC). The step waits until the Portal has validated it, so a rejected bundle
@@ -169,7 +175,11 @@ jobs:
           CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
         run: |
           headers="$RUNNER_TEMP/central-headers"
-          ( umask 077; printf 'Authorization: Bearer %s\n' "$(printf '%s:%s' "$CENTRAL_TOKEN_USER" "$CENTRAL_TOKEN_PASSWORD" | base64 -w0)" > "$headers" )
+          token="$(printf '%s:%s' "$CENTRAL_TOKEN_USER" "$CENTRAL_TOKEN_PASSWORD" | base64 -w0)"
+          # Derived from the secrets, so GitHub does not know it: masked, should anything ever print it
+          echo "::add-mask::$token"
+          ( umask 077; printf 'Authorization: Bearer %s\n' "$token" > "$headers" )
+          unset token
           unset CENTRAL_TOKEN_USER CENTRAL_TOKEN_PASSWORD
           trap 'rm -f "$headers"' EXIT
           api=https://central.sonatype.com/api/v1/publisher
