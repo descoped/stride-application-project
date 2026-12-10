@@ -42,9 +42,11 @@ The tag is the version with a `v`. The releases before 0.1.0 keep their tags wit
   hold the detail.
 - The organization secrets the `Release` workflow uses reach this repository: `GPG_SIGNING_KEY` and `GPG_PASSPHRASE`
   (a signing subkey of the owner's key, whose public key with the subkey and the owner's user ID, the email verified
-  there, is on `keys.openpgp.org`), `CENTRAL_TOKEN_USER` and `CENTRAL_TOKEN_PASSWORD` (the Central Portal token). A
-  dry run checks them without uploading: `gh workflow run release.yml --ref master -f version=<version> -f
-  dry_run=true`.
+  there, is on `keys.openpgp.org`), `CENTRAL_TOKEN_USER` and `CENTRAL_TOKEN_PASSWORD` (the Central Portal token).
+  Every run of the workflow, dry or not, refuses any ref but `master`; the `central` step stops before signing if
+  the tag is not in `master`'s history or has no CHANGELOG section for the version (a dry run only warns about the
+  section). A dry run checks the secrets, the bundle and the signature without uploading:
+  `gh workflow run release.yml --ref master -f version=<version> -f dry_run=true`.
 - The Portal's Usage Center (Publishing Settings) has room this month: a release costs 7 of the namespace's
   releases and 100 of its files (each jar module: the jar, sources, Javadoc and POM, each with a signature, an
   MD5 and a SHA-1, 16 files; each `pom` module 4). Read the namespace's row under "Usage by Namespace": it has the
