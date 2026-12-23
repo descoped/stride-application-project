@@ -34,7 +34,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <!-- Eclipse Jetty -->
-        <jetty.version>12.1.15</jetty.version>
+        <jetty.version>12.1.16</jetty.version>
         <jersey.version>4.0.3</jersey.version>
         <hk2.version>4.0.3</hk2.version>
         <asm.version>9.11.1</asm.version>
