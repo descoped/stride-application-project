@@ -200,6 +200,27 @@ class JwtTokenVerifierTest {
         }
     }
 
+    // JWTClaimsSet leaves a null claim out of the token, so the test above sends no claim at all; this one signs
+    // the claim as JSON null, which is not the claim being present
+    @Test void rfc9068Section2_2RequiredClaimsMustNotBeNull() throws Exception {
+        try (var verifier = verifier()) {
+            for (String claim : java.util.List.of("iss", "exp", "aud", "sub", "client_id", "iat", "jti")) {
+                var json = claims().build().toJSONObject();
+                json.remove(claim);
+                String payload = "{\"" + claim + "\":null,"
+                        + com.nimbusds.jose.util.JSONObjectUtils.toJSONString(json).substring(1);
+                var jws = new com.nimbusds.jose.JWSObject(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                        .keyID(KEY.getKeyID()).type(new JOSEObjectType("at+jwt")).build(),
+                        new com.nimbusds.jose.Payload(payload));
+                jws.sign(new RSASSASigner(KEY));
+                String token = jws.serialize();
+                assertTrue(new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]),
+                        java.nio.charset.StandardCharsets.UTF_8).contains("\"" + claim + "\":null"), claim);
+                assertThrows(BadJOSEException.class, () -> verifier.verify(token), claim);
+            }
+        }
+    }
+
     @Test void rfc9068Section4ExpiredTokensAreToldApartFromOtherwiseInvalidOnes() throws Exception {
         try (var verifier = verifier()) {
             var expired = claims().expirationTime(Date.from(Instant.now().minusSeconds(60))).build();
