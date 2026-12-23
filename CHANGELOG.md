@@ -2,6 +2,25 @@
 
 What changes for an application built on Stride. Changes that only concern Stride's own build are left out.
 
+## 0.1.2
+
+A maintenance release: security fixes in Jackson, Jetty fixes for HTTP/2, and a stricter token check in
+`stride-application-security`. No API changes; upgrading is a version bump.
+
+### Upgrading from 0.1.1
+
+- **Jackson 2.23.1** (was 2.23.0). Fixes four CVEs in `jackson-core` and `jackson-databind`. One of them lets
+  crafted JSON cost far more CPU when parsed with a default `ObjectMapper`, which is what Stride uses to read JSON
+  request bodies. The other three are in polymorphic typing. It brings no new jars.
+- **Jetty 12.1.16** (was 12.1.15). HTTP/2 fixes: a recycled stream could close the output of the next request,
+  closed tunnel streams stayed registered with the session, and a stream idle timeout answered a request still
+  waiting for a thread with 500 instead of 503. It brings no new jars.
+- **nimbus-jose-jwt 10.11.1** (was 10.11), in `stride-application-security`. A token whose required claim (`iss`,
+  `sub`, `aud`, `exp`, `iat`, and with the RFC 9068 profile also `client_id` and `jti`) is JSON `null` is now
+  rejected with 401; before, a `null` value counted as present. Reading the issuer's metadata and keys now checks
+  the HTTP status before the body.
+- **jakarta.xml.bind-api 4.0.6** (was 4.0.5), which core brings through Jersey.
+
 ## 0.1.1 (2026-12-03)
 
 A small release: dynamic-configuration 3.2.0 underneath, and SNAPSHOTs of Stride for trying changes before they are

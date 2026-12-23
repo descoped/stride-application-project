@@ -106,9 +106,9 @@ The build is reproducible (`project.build.outputTimestamp`): the jars are the by
 25 gives.
 
 Then set the version in the README's install section, and the released version and the stack's versions on the site
-(`site/content/landing/home.md`, `docs/getting-started.md`, the Maven snippets in `docs/modules/`), to the new release,
-and publish the next SNAPSHOT: neither the release's commits nor a pull request that changes only Markdown start CI
-on `master`.
+(`site/content/landing/home.md`, `docs/getting-started.md`, the Maven snippets in `docs/modules/` and `docs/guides/`),
+to the new release, and publish the next SNAPSHOT: neither the release's commits nor a pull request that changes only
+Markdown start CI on `master`.
 
 ```sh
 gh workflow run ci.yml --ref master
