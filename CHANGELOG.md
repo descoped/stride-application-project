@@ -2,7 +2,7 @@
 
 What changes for an application built on Stride. Changes that only concern Stride's own build are left out.
 
-## 0.1.2
+## 0.1.2 (2026-12-23)
 
 A maintenance release: security fixes in Jackson, Jetty fixes for HTTP/2, and a stricter token check in
 `stride-application-security`. No API changes; upgrading is a version bump.

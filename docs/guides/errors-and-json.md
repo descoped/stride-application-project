@@ -11,7 +11,7 @@ registers no exception mapper of its own, so by default the answers come from Je
 are of three different kinds, and some of them name your classes. This guide makes every failure answer with
 a problem details body (RFC 9457) and sets up the `ObjectMapper` for records and `java.time`.
 
-The examples are one small order service on Stride 0.1.1. Each recipe is proven by a test that starts the
+The examples are one small order service on Stride 0.1.2. Each recipe is proven by a test that starts the
 application and sends real requests.
 
 ## What happens without mappers
@@ -254,13 +254,13 @@ ignores unknown properties.
 canonical constructor.
 
 **`java.time`** needs Jackson's module, which core does not bring. Add it in the version of `jackson-databind`
-your build resolves (2.23.0 with Stride 0.1.1):
+your build resolves (2.23.1 with Stride 0.1.2):
 
 ```xml
 <dependency>
     <groupId>com.fasterxml.jackson.datatype</groupId>
     <artifactId>jackson-datatype-jsr310</artifactId>
-    <version>2.23.0</version>
+    <version>2.23.1</version>
 </dependency>
 ```
 

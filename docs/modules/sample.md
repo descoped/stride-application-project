@@ -21,24 +21,24 @@ your own that is built like it declares the released Stride modules:
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-core</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-security</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-junit-jupiter</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <scope>test</scope>
 </dependency>
 ```
 
 `stride-application-junit-jupiter` brings JUnit Jupiter's API and engine; the sample declares them as well. Add an
 SLF4J backend of your choice; the sample uses `org.slf4j:slf4j-simple`. Leave out `stride-application-security`
-if the application needs no authentication. The sample's code uses only API that 0.1.1 has.
+if the application needs no authentication. The sample's code uses only API that 0.1.2 has.
 
 ## What it consists of
 

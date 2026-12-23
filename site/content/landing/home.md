@@ -3,7 +3,7 @@ title: "Stride"
 description: >-
   A small Java 25 application stack for REST services: Jetty, Jersey and HK2, started from your own main method,
   and tested against a real server.
-eyebrow: "Stride 0.1.1 · Java 25 · Apache License 2.0"
+eyebrow: "Stride 0.1.2 · Java 25 · Apache License 2.0"
 headline: "A small Java application stack for REST services"
 subline: >-
   Stride is a library you start from your own main method: an HTTP server, REST resources, a lifecycle, layered
@@ -67,11 +67,11 @@ $ curl http://localhost:8080/greetings/world
 ## The stack inside
 
 `stride-application-core` puts three libraries together and adds a lifecycle and configuration. The versions are
-those of Stride 0.1.1. [The runtime](/docs/modules/core/)
+those of Stride 0.1.2. [The runtime](/docs/modules/core/)
 
 ### Jetty 12.1
 
-Jetty 12.1.15 with its EE11 servlet layer (Servlet 6.1). One connector serves HTTP/1.1 and clear-text HTTP/2.
+Jetty 12.1.16 with its EE11 servlet layer (Servlet 6.1). One connector serves HTTP/1.1 and clear-text HTTP/2.
 When the application stops, requests that are running get 30 seconds to finish. Every application serves
 `GET /ping`, which answers 200; filters, authentication included, apply to it.
 
@@ -219,11 +219,11 @@ sample uses `slf4j-simple`. [The sample application](/docs/modules/sample/)
 
 ## A small footprint
 
-`stride-application-core` 0.1.1 brings 42 jars at runtime, counted with Maven's `dependency:list` in runtime scope.
+`stride-application-core` 0.1.2 brings 42 jars at runtime, counted with Maven's `dependency:list` in runtime scope.
 They are the three libraries above, Jackson, the Jakarta APIs they implement, and SLF4J. No database driver, no
 messaging, no metrics and no logging backend.
 
-<!-- label: The 42 runtime jars of stride-application-core 0.1.1 -->
+<!-- label: The 42 runtime jars of stride-application-core 0.1.2 -->
 ```text
 Stride         stride-application-api, stride-application-config
 Configuration  dynamic-configuration
@@ -253,12 +253,12 @@ Releases are on Maven Central, so the dependency is all you need. Stride needs J
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-core</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-junit-jupiter</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <scope>test</scope>
 </dependency>
 ```

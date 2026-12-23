@@ -39,7 +39,7 @@ Make a Maven project with this `pom.xml`:
         <dependency>
             <groupId>io.descoped.stride.application</groupId>
             <artifactId>stride-application-core</artifactId>
-            <version>0.1.1</version>
+            <version>0.1.2</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -49,7 +49,7 @@ Make a Maven project with this `pom.xml`:
         <dependency>
             <groupId>io.descoped.stride.application</groupId>
             <artifactId>stride-application-junit-jupiter</artifactId>
-            <version>0.1.1</version>
+            <version>0.1.2</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -59,7 +59,7 @@ Make a Maven project with this `pom.xml`:
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.7.0</version>
             </plugin>
         </plugins>
     </build>
