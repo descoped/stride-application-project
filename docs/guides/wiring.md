@@ -12,7 +12,7 @@ the configuration and Stride creates them with HK2 injection (HK2 is the injecti
 on). Wiring by hand always works: an object Stride can create from its class can also be built with `new` and
 handed in. Use HK2 when you want Stride to create an object, or to start and stop it at a run level.
 
-The examples form one small shop on Stride 0.1.1: prices, a VAT rate, two resources that serve them, and a
+The examples form one small shop on Stride 0.1.2: prices, a VAT rate, two resources that serve them, and a
 service that receives deliveries on its own threads.
 
 ## Wire by hand

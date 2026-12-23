@@ -16,7 +16,7 @@ add it yourself in a library that reads configuration without depending on those
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-config</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 ```
 

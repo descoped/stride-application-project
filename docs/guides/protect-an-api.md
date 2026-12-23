@@ -25,7 +25,7 @@ the authorization server, and tests all of it without a real issuer. It assumes 
 <dependency>
     <groupId>io.descoped.stride.application</groupId>
     <artifactId>stride-application-security</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 ```
 
