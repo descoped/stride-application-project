@@ -199,7 +199,7 @@ importers:
         version: 1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.12)(zod@4.6.7)
       '@krantho/ui-react':
         specifier: ^1.1.4
-        version: 1.1.4(react@19.3.1)
+        version: 1.1.6(react@19.3.1)
       '@plausible-analytics/tracker':
         specifier: ^0.4.7
         version: 0.4.7
@@ -414,9 +414,6 @@ packages:
   '@krantho/config@1.1.6':
     resolution: {integrity: sha512-6yqktqZQoX6iqgsBKMfUhKdPlCH0O38GHYM8gmery066lKggkrD9crNVb2JftKNjK9G04uPsurN7G+NX+XW6cQ==}
 
-  '@krantho/core@1.1.4':
-    resolution: {integrity: sha512-NDrmQVhw/Hj7Iny1Spf5i7hktkymMynLZWbaGe/oWBt08b3RG/TJtCAKAc+DNSfD8C8obpAQuB2aob+s5RjM/A==}
-
   '@krantho/core@1.1.6':
     resolution: {integrity: sha512-EGtxvUbGLpuJhbd9xWleYiySTP4oeMajM1xYBHSD4SKpBftepUT2O8V5GBaGnLTq8nMtbVNTGCWYK3zk8fVQlw==}
 
@@ -433,9 +430,6 @@ packages:
     resolution: {integrity: sha512-mboEsPL0wkjTGZqDsbRdvrvBRm9HNJyk17OLJ2rF2kt3UrxTjyLeOKE8eA0k2DuJwTmjVr64xtHSpTB0AjPUXQ==}
     peerDependencies:
       zod: ^4.4.3
-
-  '@krantho/seo-shared@1.1.4':
-    resolution: {integrity: sha512-9o+uGdTXNyVf15Cpmv131WNRIcEwakCRbReJ0FFvFgIQn5PSDekqiwvZU/h0LoQcdyqzb61nr5ceu8/OpXU9wQ==}
 
   '@krantho/seo-shared@1.1.6':
     resolution: {integrity: sha512-BAqFJHSIvtA6ysodiHV1whFL+FBAwAdKF95J/TZahR95978sfOULT7ZLFPyDhpsxNZjkdpKxywQSTJzNZyJaRg==}
@@ -480,8 +474,8 @@ packages:
   '@krantho/studio@1.1.6':
     resolution: {integrity: sha512-FHX8+L3ZrCJ/x877xBMHNr3hSQ37f0BaHeacjCF0SP1CmLReZrTirX8hx50BQQNUpEkFA2KVuAvXohbjJdWq9g==}
 
-  '@krantho/ui-react@1.1.4':
-    resolution: {integrity: sha512-DHllDKz8p3pNlD8PV9nFHuHIkMp5upL+cOyyvuC77k8GB/XJKB7npB3gYhu76xVDRZQU6H53sBIbk7CRh0XZsw==}
+  '@krantho/ui-react@1.1.6':
+    resolution: {integrity: sha512-JADhqJzs37cZlK26repslp4XB79ljICIVdQIaoxqf27pLYnNz4qDVhSKHpywv1xRc7VIPdAQpDGI5qsphGHO0A==}
     peerDependencies:
       react: '>=19.0.0'
 
@@ -867,11 +861,6 @@ packages:
     resolution: {integrity: sha512-dcS1ul+9tmeD95T+x28/ehLgd9mENa3LsvDTtzm3vyBEO7RPptvAD+t44WVXaUjTBRcrpFeFlC8WCruUR456hw==}
     engines: {node: '>=0.10.0'}
 
-  marked@18.3.0:
-    resolution: {integrity: sha512-ed8zmPXlBb3UfGXN5iHMQyMhFpdqLgoV5umUXx/Q1R+FW3q8VpqpyoKUwlENL9appo2UMvNLURDVaT3AMOryGA==}
-    engines: {node: '>= 20'}
-    hasBin: true
-
   marked@18.4.5:
     resolution: {integrity: sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA==}
     engines: {node: '>= 20'}
@@ -1199,11 +1188,6 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@krantho/core@1.1.4':
-    dependencies:
-      gray-matter: 4.0.3
-      marked: 18.3.0
-
   '@krantho/core@1.1.6':
     dependencies:
       gray-matter: 4.0.3
@@ -1236,8 +1220,6 @@ snapshots:
       '@krantho/seo-shared': 1.1.6
       gray-matter: 4.0.3
       zod: 4.6.7
-
-  '@krantho/seo-shared@1.1.4': {}
 
   '@krantho/seo-shared@1.1.6': {}
 
@@ -1289,10 +1271,10 @@ snapshots:
 
   '@krantho/studio@1.1.6': {}
 
-  '@krantho/ui-react@1.1.4(react@19.3.1)':
+  '@krantho/ui-react@1.1.6(react@19.3.1)':
     dependencies:
-      '@krantho/core': 1.1.4
-      '@krantho/seo-shared': 1.1.4
+      '@krantho/core': 1.1.6
+      '@krantho/seo-shared': 1.1.6
       react: 19.3.1
 
   '@next/env@16.5.3': {}
@@ -1571,8 +1553,6 @@ snapshots:
       esprima: 4.0.1
 
   kind-of@6.0.3: {}
-
-  marked@18.3.0: {}
 
   marked@18.4.5: {}
 
