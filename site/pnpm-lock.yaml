@@ -187,7 +187,7 @@ importers:
     dependencies:
       '@krantho/config':
         specifier: ^1.1.4
-        version: 1.1.5
+        version: 1.1.6
       '@krantho/schema':
         specifier: ^1.1.4
         version: 1.1.4(zod@4.6.7)
@@ -572,8 +572,8 @@ packages:
   '@krantho/config@1.1.4':
     resolution: {integrity: sha512-A4vAWXCypgziXhDEwrqvXgs9rc4V12HstJFWaA/IFSX9IJIb8kLnS83zzJ6z4Jcm9O16tOp0BEn6EHZD4wQUbg==}
 
-  '@krantho/config@1.1.5':
-    resolution: {integrity: sha512-hQhcvvdsNyx/ngk6FaDgpTEKbwJhn1AgIZzQTp4lf/KnqiDuFxxqvUOi55sropergTcJsEkwjyTqK0beymuUmQ==}
+  '@krantho/config@1.1.6':
+    resolution: {integrity: sha512-6yqktqZQoX6iqgsBKMfUhKdPlCH0O38GHYM8gmery066lKggkrD9crNVb2JftKNjK9G04uPsurN7G+NX+XW6cQ==}
 
   '@krantho/core@1.1.4':
     resolution: {integrity: sha512-NDrmQVhw/Hj7Iny1Spf5i7hktkymMynLZWbaGe/oWBt08b3RG/TJtCAKAc+DNSfD8C8obpAQuB2aob+s5RjM/A==}
@@ -1462,7 +1462,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@krantho/config@1.1.5':
+  '@krantho/config@1.1.6':
     dependencies:
       yaml: 2.9.1
       zod: 4.6.7
