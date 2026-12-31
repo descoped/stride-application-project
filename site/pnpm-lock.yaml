@@ -196,7 +196,7 @@ importers:
         version: 1.1.6(react@19.3.1)
       '@krantho/static':
         specifier: ^1.1.4
-        version: 1.1.4(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
+        version: 1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
       '@krantho/ui-react':
         specifier: ^1.1.4
         version: 1.1.4(react@19.3.1)
@@ -241,22 +241,10 @@ packages:
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
     engines: {node: '>=18'}
 
-  '@img/sharp-darwin-arm64@0.35.5':
-    resolution: {integrity: sha512-QRUlFQ0WxvdWyqqG/WtI3iupfD5rBzmCHXSdPsY91sAtVtTo7Q4cb6zOccZ3gqEqkr0f1As1ehLqmEpDsRf+lg==}
-    engines: {node: '>=20.9.0'}
-    cpu: [arm64]
-    os: [darwin]
-
   '@img/sharp-darwin-arm64@0.35.6':
     resolution: {integrity: sha512-KYADSb7k/uEBsH4qROTt7d3Kyw/6EhJ7U3cfAnS3lNLahelMWpLkCNkkYQEcC0fvo2B5v4zbRS+iNvcARKS57A==}
     engines: {node: '>=20.9.0'}
     cpu: [arm64]
-    os: [darwin]
-
-  '@img/sharp-darwin-x64@0.35.5':
-    resolution: {integrity: sha512-+BR255RhDlpygUpOc/Jdt1nT6DQ3XG/ERo5wbcdOf5Q320dKtPCKPLR1LJs9VGXRaMa8l1uUa0tkCNOXiAxZUw==}
-    engines: {node: '>=20.9.0'}
-    cpu: [x64]
     os: [darwin]
 
   '@img/sharp-darwin-x64@0.35.6':
@@ -265,29 +253,14 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@img/sharp-freebsd-wasm32@0.35.5':
-    resolution: {integrity: sha512-Y/z91nEZ4uIBX5X3nfTovjU9lHNKFYbL2lpHCLVNmXQK03VIZvXBBt0KxbPGp2SdGSF+2mQU4e+hQaWOt86iAw==}
-    engines: {node: '>=20.9.0'}
-    os: [freebsd]
-
   '@img/sharp-freebsd-wasm32@0.35.6':
     resolution: {integrity: sha512-LJKJXPzEEodPm/sxojGM3Hyw+ZRLEyiGWb7kbFSKp45Myu5z6Nz8AtXvPxRPYLqrovf57fVx2vMJjp8QpyK1kw==}
     engines: {node: '>=20.9.0'}
     os: [freebsd]
 
-  '@img/sharp-libvips-darwin-arm64@1.3.4':
-    resolution: {integrity: sha512-5R89nBYiRdUlSWJxPhO+GVtaXzXSxKnRu/xqMn3KTA3L9EB9Oy/P+Nn2f2vlhPuUdy/Zusb2DarbyTpGCfEDuw==}
-    cpu: [arm64]
-    os: [darwin]
-
   '@img/sharp-libvips-darwin-arm64@1.3.5':
     resolution: {integrity: sha512-MJiGpG6czDeMzK6UdnrrCLYJEouGtLtsqiZZK8MOk0i+GPuKQ+lcpt7Hdi28h5Q0PLGpgTSm1AdWtAxSn6CD+A==}
     cpu: [arm64]
-    os: [darwin]
-
-  '@img/sharp-libvips-darwin-x64@1.3.4':
-    resolution: {integrity: sha512-iR2OKH80yi0U+dUplyh3/xdpFvps6YkCwsXenIJxqxR1v9o+xtKTGbS9H7cps+2Vxjc8B1j96p75NmTGjIhtpQ==}
-    cpu: [x64]
     os: [darwin]
 
   '@img/sharp-libvips-darwin-x64@1.3.5':
@@ -295,21 +268,9 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@img/sharp-libvips-linux-arm64@1.3.4':
-    resolution: {integrity: sha512-Y3dgX/6lE2QhQb+Gxy0WZxfg9MEm/JBjamZpS2IklP7xIQoKN4hzAm7KcMVGtaVDt3neE9OKBC7vAfonA/Lr1A==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
   '@img/sharp-libvips-linux-arm64@1.3.5':
     resolution: {integrity: sha512-uobFASVW42cKPBb+Vzk/ISzq9POzJ2BurZFvZqamTctzBxcAHc8mOBg3m+kxywHoDaOFziZeTg6uCcMv3s3vkA==}
     cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@img/sharp-libvips-linux-arm@1.3.4':
-    resolution: {integrity: sha512-LmRtTsOHuvM2+wlO2Db37dx5MiZhB0FvSunciw48YjdOkZz9KAiRbm8ujeMOA1INqmei5NapFxYEK1D1ZSidmw==}
-    cpu: [arm]
     os: [linux]
     libc: [glibc]
 
@@ -319,21 +280,9 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@img/sharp-libvips-linux-ppc64@1.3.4':
-    resolution: {integrity: sha512-Le6boB8Tai0Nis+gIxIpKx68UDVVIqdR8Tin5Yf1z2LJJQLDJvCDRqRu+jC2qCoD+eIomonmOwB4smBRxfVpYQ==}
-    cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
   '@img/sharp-libvips-linux-ppc64@1.3.5':
     resolution: {integrity: sha512-GGNQrxW1GlzSrAYU1s0e6Uf8w24xefGnqxdeC5nebMq/3vG5zhn1nejvUOEmCP97K2W8OnE3jkz+mJiYZonR9g==}
     cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
-  '@img/sharp-libvips-linux-riscv64@1.3.4':
-    resolution: {integrity: sha512-aHkkIEHPRdQEegJN20MLmGtxYD9R2wQr3Cwpddnu5+YKMt6Uzax7S9h5gpZTo8wyrGuZSlfQ63OevL5mTyOC7Q==}
-    cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
@@ -343,21 +292,9 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@img/sharp-libvips-linux-s390x@1.3.4':
-    resolution: {integrity: sha512-ra/mB6MikESDUO7Yg+Mi95bFBb9GsObURuhnOv3OqknjGe9sZrG8tCe9q0xSIGrtLgvgw0gKnFWcK4blSgQOuQ==}
-    cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
   '@img/sharp-libvips-linux-s390x@1.3.5':
     resolution: {integrity: sha512-euEyiYAiYzQsQaMiD2ozdHIhv6z7zpQAQ/+DF4U+rK+WX5O/HOtoUG4gzE9RDG3SnH14fjmb0doIETOmSXIXnQ==}
     cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
-  '@img/sharp-libvips-linux-x64@1.3.4':
-    resolution: {integrity: sha512-GJ//SSXbnwSDes02umB3nDJLFcQzw8a18V8fyhqr6tV515tOEMdImjjxj1AoafMRz56F3PHgftnj1QEKSU1zkw==}
-    cpu: [x64]
     os: [linux]
     libc: [glibc]
 
@@ -367,21 +304,9 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@img/sharp-libvips-linuxmusl-arm64@1.3.4':
-    resolution: {integrity: sha512-hvulFwtjUcagsis6BBxHwGFwWoNZjgYmULGVrZcyfNbjA8hKILbRxGg15/7w5HDyXHXUos/j6baAWqnCyQ2DWA==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
   '@img/sharp-libvips-linuxmusl-arm64@1.3.5':
     resolution: {integrity: sha512-9HL8D3phclHet2O7tYDc2iCvXWwK53K2Aq8vAhyRP0sGlaaPkNrjPSIHB0Zv70OV/k2XEOfM/R/TOQZf5YqTuA==}
     cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  '@img/sharp-libvips-linuxmusl-x64@1.3.4':
-    resolution: {integrity: sha512-6zXKeE/p39I1AmA3cJG35eyBGNqNddLnUXjhwBnsGjFPWqf5VKkDBEqaEkPDoTEtkxwi2vv8Tcr2mDyP4So7Fg==}
-    cpu: [x64]
     os: [linux]
     libc: [musl]
 
@@ -391,24 +316,10 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@img/sharp-linux-arm64@0.35.5':
-    resolution: {integrity: sha512-LYVx5JTsOM2CBzmxreh+nl64/3H6Xb09iSLknqH47z2T2DFFxDeFLP5y4dJwe6H7uGQlHPyEEtIqyo3DYsRwdQ==}
-    engines: {node: '>=20.9.0'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
   '@img/sharp-linux-arm64@0.35.6':
     resolution: {integrity: sha512-XcdFuf3VFqBnbe6GzK2HJVrm4qxZFjvVt7MUO3+kIY2vVVt92/6RgnFlyYPr2jIMMYh2L0u3y6Cu51W+vlDeXg==}
     engines: {node: '>=20.9.0'}
     cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@img/sharp-linux-arm@0.35.5':
-    resolution: {integrity: sha512-LEaXK2WdXVK5ykcw0buWyPMsmLLL2vpHLD6yrNSW+JGEL3BZPA4tpKN6iaMc4AxTTAoaX/sU1rOL51lcIz48ZQ==}
-    engines: {node: '>=20.9.0'}
-    cpu: [arm]
     os: [linux]
     libc: [glibc]
 
@@ -419,24 +330,10 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@img/sharp-linux-ppc64@0.35.5':
-    resolution: {integrity: sha512-QVxAAq8evVRI9ia2vqgwrmWucn5Dfv+JdWzj75pD8omHLPSP7f8p20O8jxzjCcuCEQEOtYOZUmX1hkiZ0kdevA==}
-    engines: {node: '>=20.9.0'}
-    cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
   '@img/sharp-linux-ppc64@0.35.6':
     resolution: {integrity: sha512-kjOL3DyNNtMZp/yMMNjak5F0LrAB0tdkI23mq5vLBqKBbT/z4+Xm3BIt588j/1OIuj2/zT37B6HuuL65KLDUJQ==}
     engines: {node: '>=20.9.0'}
     cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
-  '@img/sharp-linux-riscv64@0.35.5':
-    resolution: {integrity: sha512-LtdreXguaavKODPIfzJ4kffx7UNt1omwtK0rch4EBbbSTXPnxWmYSayXdLJw0fJzQ97kHt1gL/yh4tvU+nCyRQ==}
-    engines: {node: '>=20.9.0'}
-    cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
@@ -447,24 +344,10 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@img/sharp-linux-s390x@0.35.5':
-    resolution: {integrity: sha512-UZasTOFiYzotTsGOCu42BfUzP6Tu6Do/947iRm1RsLKvlllxwGcn4RN27LibGWceix4Y+Pmw3jsnTcCQIgWjqA==}
-    engines: {node: '>=20.9.0'}
-    cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
   '@img/sharp-linux-s390x@0.35.6':
     resolution: {integrity: sha512-zaUowlVkx7BNhLh4FwTiR3rPK24BzgdS31V2FBdYZPVPqCjevlWj+UyoEvAjUEsaVAIBBWvJ3ykExLgMAIz/rQ==}
     engines: {node: '>=20.9.0'}
     cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
-  '@img/sharp-linux-x64@0.35.5':
-    resolution: {integrity: sha512-SxFtLTeJInhAA9Q836kux2vZNeOBQEx658qvbboZScr0wIARym3IcGmW7KpVD5sbVg0Ojy+udFQdayYIZyoNog==}
-    engines: {node: '>=20.9.0'}
-    cpu: [x64]
     os: [linux]
     libc: [glibc]
 
@@ -475,24 +358,10 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@img/sharp-linuxmusl-arm64@0.35.5':
-    resolution: {integrity: sha512-9HbMclmI1zlNkFRs3z9/eBtDjfD0sGlrX1z6b1qwmiFY5ElDLh4BC0LPBdVp7z1DXFiKlIcznf+ZlsuZzLxQqg==}
-    engines: {node: '>=20.9.0'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
   '@img/sharp-linuxmusl-arm64@0.35.6':
     resolution: {integrity: sha512-1Zm1Fls7MArY5PYUDb9NXjm12oKCmhMoT0gd2u+gIzzXURtEe00Z7iBOYmgHmeSOk2vnQt1mQ73wvnRoWLT5Ag==}
     engines: {node: '>=20.9.0'}
     cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  '@img/sharp-linuxmusl-x64@0.35.5':
-    resolution: {integrity: sha512-4KOphqB035HrVdqLZfCgMzzERrQkkzOwRhl4OAkRO1YCldbaFjySXMaK534Mo0V+LndnlJk+sbUyLeU0ULyD1A==}
-    engines: {node: '>=20.9.0'}
-    cpu: [x64]
     os: [linux]
     libc: [musl]
 
@@ -503,40 +372,19 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@img/sharp-wasm32@0.35.5':
-    resolution: {integrity: sha512-Ptsga1su4tQx+LLF1ECS9U6nz5kmrXKo6XVbtR48Ke3ZRxxgaWBu7IDtEe1quo8hiupwm6WFqxVlXaSf7IINGQ==}
-    engines: {node: '>=20.9.0'}
-
   '@img/sharp-wasm32@0.35.6':
     resolution: {integrity: sha512-rHnklXQRJbyqcbSXK6mKSep9M9XM70xtiYQfwmlgzlWDgXutzvDXRL8Si2lYleuypW1VENqZoupsiKJEaS0kjg==}
     engines: {node: '>=20.9.0'}
-
-  '@img/sharp-webcontainers-wasm32@0.35.5':
-    resolution: {integrity: sha512-hfhF/FmoQyTUkA0bIKFOtw536BQSeBMe6BF6QyWlrPxT754+TFLaZ7sKKTfvvM0yJgKgaYTwnFCIZ/GuDw5SUA==}
-    engines: {node: '>=20.9.0'}
-    cpu: [wasm32]
 
   '@img/sharp-webcontainers-wasm32@0.35.6':
     resolution: {integrity: sha512-N7Bw58M1wpNGLdW7i0PQ79Mrp9btFePJEee68kD1ucxBcMbEwbQHGrzClqDZ1S7eNDK5LuSqs661VwW9LilAlA==}
     engines: {node: '>=20.9.0'}
     cpu: [wasm32]
 
-  '@img/sharp-win32-arm64@0.35.5':
-    resolution: {integrity: sha512-X4t7g+7ZA5DKblCBEXGjUqqemj4vczING/5viFwAL8h4N3qYeyjwdCvRLHi4EdOUI+2Z7UFlp1VM+p/AuEtm6Q==}
-    engines: {node: '>=20.9.0'}
-    cpu: [arm64]
-    os: [win32]
-
   '@img/sharp-win32-arm64@0.35.6':
     resolution: {integrity: sha512-KpzGhqW+gri4DQI2qWNSWFluXyX6Ads+9I+zAvfTzBJGPV77M8fx7pNSrt/U9LiYpgQwLFxINl0QpKckYD5h3A==}
     engines: {node: '>=20.9.0'}
     cpu: [arm64]
-    os: [win32]
-
-  '@img/sharp-win32-ia32@0.35.5':
-    resolution: {integrity: sha512-5Zm82LoBc43nhwNybZlG7Y1KO//Zhsn306fQl29ZOuStHLGTo3BWL83q3cznX0poxSAMuYL1On/BHBxkBeKr6A==}
-    engines: {node: ^20.9.0}
-    cpu: [ia32]
     os: [win32]
 
   '@img/sharp-win32-ia32@0.35.6':
@@ -545,32 +393,23 @@ packages:
     cpu: [ia32]
     os: [win32]
 
-  '@img/sharp-win32-x64@0.35.5':
-    resolution: {integrity: sha512-x76eH0vEiHlcMQu8Y8IenntaACtddpT6W0wmXtWrnKcnKI7ME5DdgqhAD6SEWOEl1v2zDvkZDhFA9KnURwpfqg==}
-    engines: {node: '>=20.9.0'}
-    cpu: [x64]
-    os: [win32]
-
   '@img/sharp-win32-x64@0.35.6':
     resolution: {integrity: sha512-EUgDbmorr4LYwGXHxhioVad3HkCu3kFVuuDzIQqEKrk6XwOCxXEIgqQchMdZpzfb1rnWLa/jDlC2ZLU5hz6zNQ==}
     engines: {node: '>=20.9.0'}
     cpu: [x64]
     os: [win32]
 
-  '@krantho/ai@1.1.4':
-    resolution: {integrity: sha512-h2+QcG/C24RXWhz4Xc5CfG+D7+B2kaQ+M/5LMS8HDH7T1/hB+uB8TuCFUmiRiydZfQt4yE/YbjhPswFtFtSehQ==}
+  '@krantho/ai@1.1.6':
+    resolution: {integrity: sha512-2/x8wBjHJGbGyF0orO/kXKU9fooRZovzwKqsbd7MNcFCSUHafU1wA1jYOIEu4IKV7YjxGKiTYDJnwuhReKMupQ==}
 
-  '@krantho/api@1.1.4':
-    resolution: {integrity: sha512-IVPflxkRgN0NDPvE2LGSEI//zFmgYmmovK1f4JCp8UqOuOStX1XV6/iusTODYcUrS7VS1QPiO4WUDG4/KsTyeA==}
+  '@krantho/api@1.1.6':
+    resolution: {integrity: sha512-VLK7l/1o63+eBjjJS42e57omYnRvXy0Cw+OVW02BuvwLpq1T+XOrA9uUB0htiBPr2A95zrkvDJ+3JCJPtnMH7Q==}
     peerDependencies:
-      '@krantho/seo': 1.1.4
+      '@krantho/seo': 1.1.6
       zod: ^4.0.0
     peerDependenciesMeta:
       '@krantho/seo':
         optional: true
-
-  '@krantho/config@1.1.4':
-    resolution: {integrity: sha512-A4vAWXCypgziXhDEwrqvXgs9rc4V12HstJFWaA/IFSX9IJIb8kLnS83zzJ6z4Jcm9O16tOp0BEn6EHZD4wQUbg==}
 
   '@krantho/config@1.1.6':
     resolution: {integrity: sha512-6yqktqZQoX6iqgsBKMfUhKdPlCH0O38GHYM8gmery066lKggkrD9crNVb2JftKNjK9G04uPsurN7G+NX+XW6cQ==}
@@ -581,22 +420,14 @@ packages:
   '@krantho/core@1.1.6':
     resolution: {integrity: sha512-EGtxvUbGLpuJhbd9xWleYiySTP4oeMajM1xYBHSD4SKpBftepUT2O8V5GBaGnLTq8nMtbVNTGCWYK3zk8fVQlw==}
 
-  '@krantho/persistence-fs@1.1.4':
-    resolution: {integrity: sha512-bq1G5MP+pNW5e/hu9GqeuxljvXIxxGcO10Y67qWoQgUtkzT0a/eF1y9jdgB4YDlR7/FC2NHpWfC+msfkvH/htw==}
+  '@krantho/persistence-fs@1.1.6':
+    resolution: {integrity: sha512-VXZNVRt9yQXWfSlbdv3aG57suZPS7Poz3kicBCZpfp/xlXYVAT0Cw2vJRCYFXXtCQ/BZzV3h6pjCPsX+9czh9g==}
 
-  '@krantho/persistence-sqlite@1.1.4':
-    resolution: {integrity: sha512-Akgl65cdkGaTvJcnD+xgDvtkicJorVG22akSLkPBJheBF8RgPEsLAsmo2wdsJef/UgTDPJita2bJ8WCi6oQzpQ==}
-
-  '@krantho/persistence@1.1.4':
-    resolution: {integrity: sha512-R4O+5Sn44yYkXG7Rs7H9l1fk/MNhlU3i7itrk4feJb30tENCSmsNoilfQSyc4La2bExIzYP/gt9MIpZQmPiTAg==}
+  '@krantho/persistence-sqlite@1.1.6':
+    resolution: {integrity: sha512-2o5dclP/sV2u+/6d5XxH/fN39fL5/3RryD0BnsbGOOaophXrDmhh3NCBdrpJ77xFcOQwbnrtYKDKEgYBFcUACg==}
 
   '@krantho/persistence@1.1.6':
     resolution: {integrity: sha512-Oz03U01IxHFOh7IA1sEU+uj5q9FOv4YaNJU/tQiqtrdqFKEbeqzz90IKwjKHYWU947ct7jefa21Iik+28NNcvg==}
-
-  '@krantho/schema@1.1.4':
-    resolution: {integrity: sha512-WRIcF5Uek4kfP1zwDuK+jsP54+OpwblIpy19fpfQHnIk70e/GAIg0JoHnKN8eNa3eEqG+e9I1UiBJAasjPgVzA==}
-    peerDependencies:
-      zod: ^4.4.3
 
   '@krantho/schema@1.1.6':
     resolution: {integrity: sha512-mboEsPL0wkjTGZqDsbRdvrvBRm9HNJyk17OLJ2rF2kt3UrxTjyLeOKE8eA0k2DuJwTmjVr64xtHSpTB0AjPUXQ==}
@@ -614,16 +445,16 @@ packages:
     peerDependencies:
       react: '>=19.0.0'
 
-  '@krantho/server@1.1.4':
-    resolution: {integrity: sha512-7JjD3Qu1DWiG7OghTKw3vR0X9y2rhSUayNx59yoS1Xe5wYQONpblnEdK8fGKBeYZfmJnR5gEK7u/uzZVmzbloA==}
+  '@krantho/server@1.1.6':
+    resolution: {integrity: sha512-5JSI9V2MAp4ajoD87Apnl6engGpZPCaUv9Mzd7DKNDICBSnAgGTWRjWMk1EwgtNnSUY/cdN4qR4aECNKd1GrNA==}
     peerDependencies:
       '@aws-sdk/client-cloudfront': ^3.1143.0
-      '@krantho/media-gcs': 1.1.4
-      '@krantho/media-local': 1.1.4
-      '@krantho/media-s3': 1.1.4
-      '@krantho/media-vercel-blob': 1.1.4
-      '@krantho/persistence-postgres': 1.1.4
-      '@vercel/functions': ^3.9.9
+      '@krantho/media-gcs': 1.1.6
+      '@krantho/media-local': 1.1.6
+      '@krantho/media-s3': 1.1.6
+      '@krantho/media-vercel-blob': 1.1.6
+      '@krantho/persistence-postgres': 1.1.6
+      '@vercel/functions': ^3.9.9 || ^4.0.0
       postgres: ^4.1.1
     peerDependenciesMeta:
       '@aws-sdk/client-cloudfront':
@@ -643,11 +474,11 @@ packages:
       postgres:
         optional: true
 
-  '@krantho/static@1.1.4':
-    resolution: {integrity: sha512-YBNYwbzZ8IiKpapaFypMfl4ppW/GIHNRC/Wy//QnzWguTt5rt8Tit3SF+wizeKI9po0zqHr/pnA54Et3a7+Onw==}
+  '@krantho/static@1.1.6':
+    resolution: {integrity: sha512-FyfXLapDKa2AvJGa6Fcdc9JCBrX/auidlVxK6H2RDibmux9XwLzCT8O8oBiATbrjyWalO1L//RpZMIUdOE0u8A==}
 
-  '@krantho/studio@1.1.4':
-    resolution: {integrity: sha512-/GJeVwSMgXNDqNIjdwwNzj3eMaFX/GNRlRyW4fMmhahzHDkdFYnNYOdFYR45kUTlnz5FLSqSwk3C+DKzlf16zw==}
+  '@krantho/studio@1.1.6':
+    resolution: {integrity: sha512-FHX8+L3ZrCJ/x877xBMHNr3hSQ37f0BaHeacjCF0SP1CmLReZrTirX8hx50BQQNUpEkFA2KVuAvXohbjJdWq9g==}
 
   '@krantho/ui-react@1.1.4':
     resolution: {integrity: sha512-DHllDKz8p3pNlD8PV9nFHuHIkMp5upL+cOyyvuC77k8GB/XJKB7npB3gYhu76xVDRZQU6H53sBIbk7CRh0XZsw==}
@@ -975,9 +806,9 @@ packages:
   character-entities-legacy@3.0.0:
     resolution: {integrity: sha512-RpPp0asT/6ufRm//AJVwpViZbGM/MkjQFxJccQRHmISF/22NBtsHqAWmL+/pmkPWoIUJdWyeVleTl1wydHATVQ==}
 
-  chokidar@6.0.0:
-    resolution: {integrity: sha512-Ec2Z7wpcKBiMpR7DxteoqS/sq5G5d2A4fpxzPv6+fD7xNNdrTghn7L11YwV5EN1B3i72Erc3XVT5FkWIDx90+A==}
-    engines: {node: '>= 22.22'}
+  chokidar@6.0.1:
+    resolution: {integrity: sha512-DdCUGv60+pqzfkIoaZhg1n+tbyRB7BpSoBgcTX0d+rIVjrOqOC0VjBjkqMN207DzuCyzSpKOS4rqNCTS7VMCpA==}
+    engines: {node: '>= 20.19.0'}
 
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
@@ -1144,15 +975,6 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  sharp@0.35.5:
-    resolution: {integrity: sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==}
-    engines: {node: '>=20.9.0'}
-    peerDependencies:
-      '@types/node': '*'
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-
   sharp@0.35.6:
     resolution: {integrity: sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA==}
     engines: {node: '>=20.9.0'}
@@ -1251,19 +1073,9 @@ snapshots:
 
   '@img/colour@1.1.0': {}
 
-  '@img/sharp-darwin-arm64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-darwin-arm64': 1.3.4
-    optional: true
-
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
       '@img/sharp-libvips-darwin-arm64': 1.3.5
-    optional: true
-
-  '@img/sharp-darwin-x64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-darwin-x64': 1.3.4
     optional: true
 
   '@img/sharp-darwin-x64@0.35.6':
@@ -1271,79 +1083,39 @@ snapshots:
       '@img/sharp-libvips-darwin-x64': 1.3.5
     optional: true
 
-  '@img/sharp-freebsd-wasm32@0.35.5':
-    dependencies:
-      '@img/sharp-wasm32': 0.35.5
-    optional: true
-
   '@img/sharp-freebsd-wasm32@0.35.6':
     dependencies:
       '@img/sharp-wasm32': 0.35.6
     optional: true
 
-  '@img/sharp-libvips-darwin-arm64@1.3.4':
-    optional: true
-
   '@img/sharp-libvips-darwin-arm64@1.3.5':
-    optional: true
-
-  '@img/sharp-libvips-darwin-x64@1.3.4':
     optional: true
 
   '@img/sharp-libvips-darwin-x64@1.3.5':
     optional: true
 
-  '@img/sharp-libvips-linux-arm64@1.3.4':
-    optional: true
-
   '@img/sharp-libvips-linux-arm64@1.3.5':
-    optional: true
-
-  '@img/sharp-libvips-linux-arm@1.3.4':
     optional: true
 
   '@img/sharp-libvips-linux-arm@1.3.5':
     optional: true
 
-  '@img/sharp-libvips-linux-ppc64@1.3.4':
-    optional: true
-
   '@img/sharp-libvips-linux-ppc64@1.3.5':
-    optional: true
-
-  '@img/sharp-libvips-linux-riscv64@1.3.4':
     optional: true
 
   '@img/sharp-libvips-linux-riscv64@1.3.5':
     optional: true
 
-  '@img/sharp-libvips-linux-s390x@1.3.4':
-    optional: true
-
   '@img/sharp-libvips-linux-s390x@1.3.5':
-    optional: true
-
-  '@img/sharp-libvips-linux-x64@1.3.4':
     optional: true
 
   '@img/sharp-libvips-linux-x64@1.3.5':
     optional: true
 
-  '@img/sharp-libvips-linuxmusl-arm64@1.3.4':
-    optional: true
-
   '@img/sharp-libvips-linuxmusl-arm64@1.3.5':
     optional: true
 
-  '@img/sharp-libvips-linuxmusl-x64@1.3.4':
-    optional: true
-
   '@img/sharp-libvips-linuxmusl-x64@1.3.5':
-    optional: true
-
-  '@img/sharp-linux-arm64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linux-arm64': 1.3.4
     optional: true
 
   '@img/sharp-linux-arm64@0.35.6':
@@ -1351,19 +1123,9 @@ snapshots:
       '@img/sharp-libvips-linux-arm64': 1.3.5
     optional: true
 
-  '@img/sharp-linux-arm@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linux-arm': 1.3.4
-    optional: true
-
   '@img/sharp-linux-arm@0.35.6':
     optionalDependencies:
       '@img/sharp-libvips-linux-arm': 1.3.5
-    optional: true
-
-  '@img/sharp-linux-ppc64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linux-ppc64': 1.3.4
     optional: true
 
   '@img/sharp-linux-ppc64@0.35.6':
@@ -1371,19 +1133,9 @@ snapshots:
       '@img/sharp-libvips-linux-ppc64': 1.3.5
     optional: true
 
-  '@img/sharp-linux-riscv64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linux-riscv64': 1.3.4
-    optional: true
-
   '@img/sharp-linux-riscv64@0.35.6':
     optionalDependencies:
       '@img/sharp-libvips-linux-riscv64': 1.3.5
-    optional: true
-
-  '@img/sharp-linux-s390x@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linux-s390x': 1.3.4
     optional: true
 
   '@img/sharp-linux-s390x@0.35.6':
@@ -1391,19 +1143,9 @@ snapshots:
       '@img/sharp-libvips-linux-s390x': 1.3.5
     optional: true
 
-  '@img/sharp-linux-x64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linux-x64': 1.3.4
-    optional: true
-
   '@img/sharp-linux-x64@0.35.6':
     optionalDependencies:
       '@img/sharp-libvips-linux-x64': 1.3.5
-    optional: true
-
-  '@img/sharp-linuxmusl-arm64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linuxmusl-arm64': 1.3.4
     optional: true
 
   '@img/sharp-linuxmusl-arm64@0.35.6':
@@ -1411,19 +1153,9 @@ snapshots:
       '@img/sharp-libvips-linuxmusl-arm64': 1.3.5
     optional: true
 
-  '@img/sharp-linuxmusl-x64@0.35.5':
-    optionalDependencies:
-      '@img/sharp-libvips-linuxmusl-x64': 1.3.4
-    optional: true
-
   '@img/sharp-linuxmusl-x64@0.35.6':
     optionalDependencies:
       '@img/sharp-libvips-linuxmusl-x64': 1.3.5
-    optional: true
-
-  '@img/sharp-wasm32@0.35.5':
-    dependencies:
-      '@emnapi/runtime': 1.11.3
     optional: true
 
   '@img/sharp-wasm32@0.35.6':
@@ -1431,55 +1163,36 @@ snapshots:
       '@emnapi/runtime': 1.11.3
     optional: true
 
-  '@img/sharp-webcontainers-wasm32@0.35.5':
-    dependencies:
-      '@img/sharp-wasm32': 0.35.5
-    optional: true
-
   '@img/sharp-webcontainers-wasm32@0.35.6':
     dependencies:
       '@img/sharp-wasm32': 0.35.6
     optional: true
 
-  '@img/sharp-win32-arm64@0.35.5':
-    optional: true
-
   '@img/sharp-win32-arm64@0.35.6':
-    optional: true
-
-  '@img/sharp-win32-ia32@0.35.5':
     optional: true
 
   '@img/sharp-win32-ia32@0.35.6':
     optional: true
 
-  '@img/sharp-win32-x64@0.35.5':
-    optional: true
-
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@krantho/ai@1.1.4': {}
+  '@krantho/ai@1.1.6': {}
 
-  '@krantho/api@1.1.4(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)':
+  '@krantho/api@1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)':
     dependencies:
-      '@krantho/ai': 1.1.4
-      '@krantho/config': 1.1.4
-      '@krantho/core': 1.1.4
-      '@krantho/persistence': 1.1.4
-      '@krantho/schema': 1.1.4(zod@4.6.7)
-      '@krantho/seo-shared': 1.1.4
-      sharp: 0.35.5(@types/node@26.6.11)
+      '@krantho/ai': 1.1.6
+      '@krantho/config': 1.1.6
+      '@krantho/core': 1.1.6
+      '@krantho/persistence': 1.1.6
+      '@krantho/schema': 1.1.6(zod@4.6.7)
+      '@krantho/seo-shared': 1.1.6
+      sharp: 0.35.6(@types/node@26.6.11)
       zod: 4.6.7
     optionalDependencies:
       '@krantho/seo': 1.1.6(react@19.3.1)
     transitivePeerDependencies:
       - '@types/node'
-
-  '@krantho/config@1.1.4':
-    dependencies:
-      yaml: 2.9.1
-      zod: 4.6.7
 
   '@krantho/config@1.1.6':
     dependencies:
@@ -1496,39 +1209,25 @@ snapshots:
       gray-matter: 4.0.3
       marked: 18.4.5
 
-  '@krantho/persistence-fs@1.1.4':
+  '@krantho/persistence-fs@1.1.6':
     dependencies:
-      '@krantho/core': 1.1.4
-      '@krantho/persistence': 1.1.4
+      '@krantho/core': 1.1.6
+      '@krantho/persistence': 1.1.6
       gray-matter: 4.0.3
       yaml: 2.9.1
 
-  '@krantho/persistence-sqlite@1.1.4':
+  '@krantho/persistence-sqlite@1.1.6':
     dependencies:
-      '@krantho/core': 1.1.4
-      '@krantho/persistence': 1.1.4
-      '@krantho/seo-shared': 1.1.4
+      '@krantho/core': 1.1.6
+      '@krantho/persistence': 1.1.6
+      '@krantho/seo-shared': 1.1.6
       better-sqlite3: 13.2.0
-
-  '@krantho/persistence@1.1.4':
-    dependencies:
-      '@krantho/core': 1.1.4
-      '@krantho/seo-shared': 1.1.4
-      yaml: 2.9.1
 
   '@krantho/persistence@1.1.6':
     dependencies:
       '@krantho/core': 1.1.6
       '@krantho/seo-shared': 1.1.6
       yaml: 2.9.1
-
-  '@krantho/schema@1.1.4(zod@4.6.7)':
-    dependencies:
-      '@krantho/core': 1.1.4
-      '@krantho/persistence': 1.1.4
-      '@krantho/seo-shared': 1.1.4
-      gray-matter: 4.0.3
-      zod: 4.6.7
 
   '@krantho/schema@1.1.6(zod@4.6.7)':
     dependencies:
@@ -1548,18 +1247,18 @@ snapshots:
       '@krantho/seo-shared': 1.1.6
       react: 19.3.1
 
-  '@krantho/server@1.1.4(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)':
+  '@krantho/server@1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)':
     dependencies:
-      '@krantho/api': 1.1.4(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
-      '@krantho/config': 1.1.4
-      '@krantho/core': 1.1.4
-      '@krantho/persistence': 1.1.4
-      '@krantho/persistence-fs': 1.1.4
-      '@krantho/persistence-sqlite': 1.1.4
-      '@krantho/schema': 1.1.4(zod@4.6.7)
-      '@krantho/seo-shared': 1.1.4
-      '@krantho/studio': 1.1.4
-      chokidar: 6.0.0
+      '@krantho/api': 1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
+      '@krantho/config': 1.1.6
+      '@krantho/core': 1.1.6
+      '@krantho/persistence': 1.1.6
+      '@krantho/persistence-fs': 1.1.6
+      '@krantho/persistence-sqlite': 1.1.6
+      '@krantho/schema': 1.1.6(zod@4.6.7)
+      '@krantho/seo-shared': 1.1.6
+      '@krantho/studio': 1.1.6
+      chokidar: 6.0.1
       gray-matter: 4.0.3
       yaml: 2.9.1
     transitivePeerDependencies:
@@ -1567,14 +1266,14 @@ snapshots:
       - '@types/node'
       - zod
 
-  '@krantho/static@1.1.4(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)':
+  '@krantho/static@1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)':
     dependencies:
-      '@krantho/api': 1.1.4(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
-      '@krantho/config': 1.1.4
-      '@krantho/core': 1.1.4
-      '@krantho/schema': 1.1.4(zod@4.6.7)
-      '@krantho/server': 1.1.4(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
-      sharp: 0.35.5(@types/node@26.6.11)
+      '@krantho/api': 1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
+      '@krantho/config': 1.1.6
+      '@krantho/core': 1.1.6
+      '@krantho/schema': 1.1.6(zod@4.6.7)
+      '@krantho/server': 1.1.6(@krantho/seo@1.1.6(react@19.3.1))(@types/node@26.6.11)(zod@4.6.7)
+      sharp: 0.35.6(@types/node@26.6.11)
     transitivePeerDependencies:
       - '@aws-sdk/client-cloudfront'
       - '@krantho/media-gcs'
@@ -1588,7 +1287,7 @@ snapshots:
       - postgres
       - zod
 
-  '@krantho/studio@1.1.4': {}
+  '@krantho/studio@1.1.6': {}
 
   '@krantho/ui-react@1.1.4(react@19.3.1)':
     dependencies:
@@ -1811,7 +1510,7 @@ snapshots:
 
   character-entities-legacy@3.0.0: {}
 
-  chokidar@6.0.0:
+  chokidar@6.0.1:
     dependencies:
       readdirp: 5.1.1
 
@@ -1983,39 +1682,6 @@ snapshots:
 
   semver@7.8.6: {}
 
-  sharp@0.35.5(@types/node@26.6.11):
-    dependencies:
-      '@img/colour': 1.1.0
-      detect-libc: 2.1.2
-      semver: 7.8.6
-    optionalDependencies:
-      '@img/sharp-darwin-arm64': 0.35.5
-      '@img/sharp-darwin-x64': 0.35.5
-      '@img/sharp-freebsd-wasm32': 0.35.5
-      '@img/sharp-libvips-darwin-arm64': 1.3.4
-      '@img/sharp-libvips-darwin-x64': 1.3.4
-      '@img/sharp-libvips-linux-arm': 1.3.4
-      '@img/sharp-libvips-linux-arm64': 1.3.4
-      '@img/sharp-libvips-linux-ppc64': 1.3.4
-      '@img/sharp-libvips-linux-riscv64': 1.3.4
-      '@img/sharp-libvips-linux-s390x': 1.3.4
-      '@img/sharp-libvips-linux-x64': 1.3.4
-      '@img/sharp-libvips-linuxmusl-arm64': 1.3.4
-      '@img/sharp-libvips-linuxmusl-x64': 1.3.4
-      '@img/sharp-linux-arm': 0.35.5
-      '@img/sharp-linux-arm64': 0.35.5
-      '@img/sharp-linux-ppc64': 0.35.5
-      '@img/sharp-linux-riscv64': 0.35.5
-      '@img/sharp-linux-s390x': 0.35.5
-      '@img/sharp-linux-x64': 0.35.5
-      '@img/sharp-linuxmusl-arm64': 0.35.5
-      '@img/sharp-linuxmusl-x64': 0.35.5
-      '@img/sharp-webcontainers-wasm32': 0.35.5
-      '@img/sharp-win32-arm64': 0.35.5
-      '@img/sharp-win32-ia32': 0.35.5
-      '@img/sharp-win32-x64': 0.35.5
-      '@types/node': 26.6.11
-
   sharp@0.35.6(@types/node@26.6.11):
     dependencies:
       '@img/colour': 1.1.0
@@ -2048,7 +1714,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 26.6.11
-    optional: true
 
   shiki@4.6.0:
     dependencies:
