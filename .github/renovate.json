@@ -40,6 +40,16 @@
       "minimumReleaseAge": null
     },
     {
+      "description": "krantho's packages have one version, so they come in one pull request. Apart they change the same lock file and conflict with each other",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "@krantho/**"
+      ],
+      "groupName": "krantho"
+    },
+    {
       "description": "JDK versions in the workflows are deliberate: CI and `respond` build on the Java 25 baseline. They are changed by hand, never bumped.",
       "matchManagers": [
         "github-actions"
